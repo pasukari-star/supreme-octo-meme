@@ -146,7 +146,7 @@ input[type=date].filter-date-input:invalid::before{content:"📅 日付を選択
 .card-label{color:var(--text-dim);font-weight:500;min-width:75px;flex-shrink:0}
 .card-value-text{color:var(--text-main);font-weight:600;flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 .chip{background:rgba(2,132,199,.08);color:var(--accent-cyan);padding:2px 8px;border-radius:6px;font-weight:700;display:inline-block;margin:2px 2px 2px 0;border:1px solid rgba(2,132,199,.2);word-break:break-all}
-.chip small{font-weight:400;color:var(--text-dim);font-size:inherit}.chip .chip-w{font-size:11.5px;color:var(--text-dim)}.chip-edit{border:1px dashed var(--border-color);background:transparent;border-radius:6px;padding:0 5px;cursor:pointer;font-family:inherit}.chip-why{display:block;font-size:11px;color:#b45309;line-height:1.5;margin:2px 0 0}.chip-note{font-size:11px;color:var(--text-dim);line-height:1.5;margin:4px 0 2px;width:100%}.chip-set{border:1px solid #d97706;background:rgba(217,119,6,.1);color:#b45309;border-radius:6px;font-size:11.5px;font-weight:700;padding:1px 6px;cursor:pointer;margin-left:2px}
+.chip small{font-weight:400;color:var(--text-dim);font-size:inherit}.chip .chip-w{font-size:11.5px;color:var(--text-dim)}.chip-edit{border:1px dashed var(--border-color);background:transparent;border-radius:6px;padding:0 5px;cursor:pointer;font-family:inherit}.chip-why{display:block;font-size:11px;color:#b45309;line-height:1.5;margin:2px 0 0}.avg-line{display:flex;flex-direction:column;gap:3px;margin-top:6px}.avg-btn{align-self:flex-start;border:1px solid rgba(2,132,199,.35);background:rgba(2,132,199,.07);color:var(--accent-cyan);border-radius:8px;font-size:12.5px;font-weight:700;padding:6px 10px;cursor:pointer;font-family:inherit}.avg-btn:disabled{opacity:.45;cursor:not-allowed}.avg-note{font-size:11px;color:var(--text-dim);line-height:1.5}.chip-note{font-size:11px;color:var(--text-dim);line-height:1.5;margin:4px 0 2px;width:100%}.chip-set{border:1px solid #d97706;background:rgba(217,119,6,.1);color:#b45309;border-radius:6px;font-size:11.5px;font-weight:700;padding:1px 6px;cursor:pointer;margin-left:2px}
 .tg{font-size:9.5px;padding:1px 4px;border-radius:4px;font-weight:700}
 .tg.a{background:rgba(2,132,199,.12);color:var(--accent-cyan)}
 .tg.m{background:rgba(5,150,105,.1);color:var(--accent-success)}
@@ -937,7 +937,7 @@ body.editing-record #manual-entry-wrap{display:block}
   <section class="quick-step-panel" data-q-panel="3">
     <div class="quick-step-title"><strong>4. 塗料と使用量</strong><span>0.1kg単位・正数</span></div>
     <div class="quick-field"><label class="quick-field-label" for="quick-paint">塗料名</label><select id="quick-paint"><option value="">-- 塗料を選択 --</option></select><div id="quick-paint-chips" class="quick-product-presets" style="display:none;align-items:center"></div><div id="quick-paint-note" class="quick-bake-note"></div></div>
-    <div class="quick-field" style="margin-top:7px"><label class="quick-field-label" for="quick-paint-weight">使用量 (kg)</label><div class="quick-number-control"><button type="button" data-q-paint-delta="-0.1">−0.1</button><input type="number" id="quick-paint-weight" inputmode="decimal" step="0.1" min="0.1" placeholder="0.1"><button type="button" data-q-paint-delta="0.1">＋0.1</button></div></div>
+    <div class="quick-field" style="margin-top:7px"><label class="quick-field-label" for="quick-paint-weight">使用量 (kg)</label><div class="quick-number-control"><button type="button" data-q-paint-delta="-0.1">−0.1</button><input type="number" id="quick-paint-weight" inputmode="decimal" step="0.1" min="0.1" placeholder="0.1"><button type="button" data-q-paint-delta="0.1">＋0.1</button></div><div class="avg-line"><button type="button" class="avg-btn" id="quick-avg-btn" onclick="quickAvgPaint()" disabled>📊 過去の平均で入力</button><span class="avg-note" id="quick-avg-note"></span></div></div>
     <div class="quick-field" style="margin-top:9px"><label class="quick-field-label" for="quick-bake-temp">焼付条件（塗料に合わせて自動入力・修正可）</label><div class="quick-bake"><input type="number" id="quick-bake-temp" inputmode="numeric" min="0" step="5" placeholder="温度"><span>℃</span><input type="number" id="quick-bake-time" inputmode="numeric" min="0" step="1" placeholder="時間"><span>分</span></div><div id="quick-bake-note" class="quick-bake-note"></div></div>
     <div class="quick-product-presets" aria-label="使用量クイック入力"><button type="button" class="quick-option-btn" data-q-paint-delta="-5">−5kg</button><button type="button" class="quick-option-btn" data-q-paint-delta="-1">−1kg</button><button type="button" class="quick-option-btn" data-q-paint-delta="-0.1">−0.1kg</button><button type="button" class="quick-option-btn" data-q-paint-delta="0.1">＋0.1kg</button><button type="button" class="quick-option-btn" data-q-paint-delta="1">＋1kg</button><button type="button" class="quick-option-btn" data-q-paint-delta="5">＋5kg</button></div>
     <div class="quick-register-row"><button type="button" class="quick-back-step" data-q-back="2">← 戻る</button><button type="button" class="quick-next" data-q-next="4">次へ → 確認</button></div>
@@ -986,7 +986,7 @@ body.editing-record #manual-entry-wrap{display:block}
                 <div><label for="temp">気温 (℃) <span class="auto-calc-badge">✨ 自動取得</span></label><input type="number" id="temp" step="1" placeholder="23"></div>
                 <div><label for="humidity">湿度 (%) <span class="auto-calc-badge">✨ 自動取得</span></label><input type="number" id="humidity" step="1" min="0" max="100" placeholder="55"></div>
                 <div><label for="bake_paint_select">塗料名 <span class="optional-tag">※焼付条件プリセット</span></label><div class="paint-select-row"><select id="bake_paint_select" onchange="applyBakePreset(this.value)"><option value="">-- 塗料を選択（任意） --</option></select><button type="button" class="btn-mini bake-info-btn" onclick="showBakeInfo()" title="選択中の塗料の基準焼付温度・時間を確認">🌡️ 基準条件</button></div><div id="bake-preset-status" class="calc-note" style="display:none"></div></div>
-                <div><label for="paint_weight">使用塗料 (kg) <span class="req-tag">必須</span></label><div class="qty-control paint-qty-control" aria-label="使用塗料 クイック入力"><button type="button" class="qty-step minus" onclick="adjustPaintQty(-5)" title="5kg減らす">−5</button><button type="button" class="qty-step minus" onclick="adjustPaintQty(-1)" title="1kg減らす">−1</button><button type="button" class="qty-step minus" onclick="adjustPaintQty(-0.1)" title="0.1kg減らす">−0.1</button><input type="number" class="req" id="paint_weight" step="0.001" min="0.001" required placeholder="例: 5.3"><button type="button" class="qty-step plus" onclick="adjustPaintQty(0.1)" title="0.1kg増やす">＋0.1</button><button type="button" class="qty-step plus" onclick="adjustPaintQty(1)" title="1kg増やす">＋1</button><button type="button" class="qty-step plus" onclick="adjustPaintQty(5)" title="5kg増やす">＋5</button></div></div>
+                <div><label for="paint_weight">使用塗料 (kg) <span class="req-tag">必須</span></label><div class="qty-control paint-qty-control" aria-label="使用塗料 クイック入力"><button type="button" class="qty-step minus" onclick="adjustPaintQty(-5)" title="5kg減らす">−5</button><button type="button" class="qty-step minus" onclick="adjustPaintQty(-1)" title="1kg減らす">−1</button><button type="button" class="qty-step minus" onclick="adjustPaintQty(-0.1)" title="0.1kg減らす">−0.1</button><input type="number" class="req" id="paint_weight" step="0.001" min="0.001" required placeholder="例: 5.3"><button type="button" class="qty-step plus" onclick="adjustPaintQty(0.1)" title="0.1kg増やす">＋0.1</button><button type="button" class="qty-step plus" onclick="adjustPaintQty(1)" title="1kg増やす">＋1</button><button type="button" class="qty-step plus" onclick="adjustPaintQty(5)" title="5kg増やす">＋5</button></div><div class="avg-line"><button type="button" class="avg-btn" id="detail-avg-btn" onclick="detailAvgPaint()" disabled>📊 過去の平均で入力</button><span class="avg-note" id="detail-avg-note"></span></div></div>
                 <div class="full">
                   <button type="button" class="preset-select-btn" onclick="pOpen()"><i class="fa-solid fa-sliders"></i> 🎛 塗装機プリセットから選択（電圧・電流・吐出量・エアー流量を自動入力）</button>
                   <div id="preset-active-badge" class="pb"></div>
@@ -1407,7 +1407,7 @@ db&&CFG().onSnapshot(d=>{
 
 /* ---------- 共通UI ---------- */
 function opts(id,a,f){const s=$(id),v=s.value;s.innerHTML='';if(f!=null)s.appendChild(new Option(f,''));a.forEach(x=>s.appendChild(new Option(x,x)));if(v&&a.includes(v))s.value=v}
-function fill(){opts('operator1',ops);opts('t_operator',ops);opts('operator2',ops,'-- 2人目なし --');opts('registered-products',prods);fillBakePresets();window.__quickPaintRefresh&&window.__quickPaintRefresh();}
+function fill(){opts('operator1',ops);opts('t_operator',ops);opts('operator2',ops,'-- 2人目なし --');opts('registered-products',prods);fillBakePresets();window.__quickPaintRefresh&&window.__quickPaintRefresh();window.detailAvgRefresh&&detailAvgRefresh();}
 function setV(id,v){const s=$(id);if(s.tagName==='SELECT'&&v&&v!=='-'&&![...s.options].some(o=>o.value===v))s.appendChild(new Option(v,v));s.value=v==null?'':v}
 const appDialog=(()=>{
   const O=$('app-dialog-overlay'),D=$('app-dialog'),T=$('app-dialog-title').querySelector('span'),M=$('app-dialog-message'),I=$('app-dialog-input'),A=$('app-dialog-actions'),C=$('app-dialog-cancel'),K=$('app-dialog-ok');
@@ -1773,7 +1773,8 @@ function prep(c,o){
 /* ---------- 同時塗装の塗料按分 ----------
    1件に複数品名を同時登録した場合の使用塗料は、各品名の「数量×換算係数（換算係数設定の値）」の比で按分する。
    単位の違う品（板金の「個」など）が台数と同じ重みにならないための処理。保存値ではなく表示・計算のたびに求めるため、過去ログにも自動で適用される。 */
-const normName=n=>String(n||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000_\-‐‑–—\/／・.．,，:：;；'"`´~〜()（）\[\]［］【】{}｛｝]/g,'').trim();
+/* 品名の照合用キー。記号・空白は無視するが、数字に挟まれた「.」「-」は残す（233-3.7 と 233-37 を別の品として扱うため） */
+const normName=n=>String(n||'').normalize('NFKC').toLowerCase().replace(/[‐‑–—−]/g,'-').replace(/[\s\u3000_\/／・,，:：;；'"`´~〜()（）\[\]［］【】{}｛｝]/g,'').replace(/[.\-]/g,(m,o,str)=>/\d/.test(str[o-1]||'')&&/\d/.test(str[o+1]||'')?m:'').trim();
 /* ---------- 製品別サイズ係数（自動＋手動） ----------
    基準品OW2の「1台あたり使用塗料量」を 1.0 とし、各品の「1台・1枚・1個…あたり使用塗料量」÷ OW2の1台 を係数とする（同時登録も含め反復計算で推定）。
    OW2が1台500gなら、1枚250gの品は0.5、1台1kgの品は2.0。実績が足りない品は手動係数、それも無ければ単位係数。保存値ではなく表示のたびに求めるため過去ログにも自動で適用される。 */
@@ -1793,11 +1794,11 @@ function pfAuto(){
 }
 function pfRun(rs,merge){
   const dom=new Map();
-  if(merge.size){const cnt=new Map();for(const r of rs){const w=Number(r._w)||Number(r.paint_weight)||0;if(!(w>0)||!Array.isArray(r.items))continue;for(const i of r.items){if(!i||!(Number(i.qty)>0))continue;const nk=pfGrp(i.name);if(!merge.has(nk))continue;let m=cnt.get(nk);if(!m)cnt.set(nk,m=new Map());const u=i.unit||'台';m.set(u,(m.get(u)||0)+1)}}
+  if(merge.size){const cnt=new Map();for(const r of rs){const w=Number(r._w)||Number(r.paint_weight)||0;if(!(w>0)||!Array.isArray(r.items)||r.paint_estimated)continue;for(const i of r.items){if(!i||!(Number(i.qty)>0))continue;const nk=pfGrp(i.name);if(!merge.has(nk))continue;let m=cnt.get(nk);if(!m)cnt.set(nk,m=new Map());const u=i.unit||'台';m.set(u,(m.get(u)||0)+1)}}
     cnt.forEach((m,nk)=>{dom.set(nk,[...m.entries()].sort((a,b)=>b[1]-a[1]||(b[0]==='台')-(a[0]==='台'))[0][0])})}
   const recs=[],P=new Map();let sw=0,se=0;
   for(const r of rs){
-    const w=Number(r._w)||Number(r.paint_weight)||0;if(!(w>0)||!Array.isArray(r.items))continue;
+    const w=Number(r._w)||Number(r.paint_weight)||0;if(!(w>0)||!Array.isArray(r.items)||r.paint_estimated)continue;
     const m=new Map();
     for(const i of r.items){if(!i||!(Number(i.qty)>0))continue;const nk=pfGrp(i.name);if(!nk)continue;const u=merge.has(nk)&&dom.has(nk)?dom.get(nk):(i.unit||'台'),k=nk+'|'+u,q=Number(i.qty);let x=m.get(k);if(!x){x={k,q:0};m.set(k,x)}x.q+=q;if(!P.has(k))P.set(k,{k,nk,u,name:i.name,n:0,q:0,c:0,mem:new Map()});P.get(k).mem.set(pfKey(i.name,i.unit||'台'),i.name)}
     if(!m.size)continue;const parts=[...m.values()];recs.push({w,parts});sw+=w;se+=parts.reduce((a,x)=>a+x.q*uf(P.get(x.k).u),0);
@@ -1806,8 +1807,8 @@ function pfRun(rs,merge){
   /* 単品・同時登録の両方から、品ごとの「1台/1枚/1個…あたりの使用塗料量(kg)」を反復計算（EM法）で推定 */
   const c0=se>0?sw/se:0;P.forEach(p=>p.c=c0*uf(p.u));
   /* 単品登録の実績がある品は、その実績だけで確定（同時登録の記録には引きずられない）。残りの品だけを同時登録から逆算する */
-  const sg=new Map();for(const r of recs)if(r.parts.length===1){const x=r.parts[0];let e=sg.get(x.k);if(!e)sg.set(x.k,e={w:0,q:0});e.w+=r.w;e.q+=x.q}
-  sg.forEach((e,k)=>{const p=P.get(k);if(e.q>0){p.c=e.w/e.q;p.fixed=true}});
+  const sg=new Map();for(const r of recs)if(r.parts.length===1){const x=r.parts[0];let e=sg.get(x.k);if(!e)sg.set(x.k,e={w:0,q:0,n:0});e.w+=r.w;e.q+=x.q;e.n++}
+  sg.forEach((e,k)=>{const p=P.get(k);if(e.q>0){p.c=e.w/e.q;p.fixed=true;p.ns=e.n;p.sq=e.q}});
   /* 単品実績のばらつき（変動係数）。3件以上あれば算出し、同時登録の按分で「ばらつきの大きい品ほど調整を多く受ける」ために使う */
   const sv=new Map();for(const r of recs)if(r.parts.length===1){const x=r.parts[0];if(x.q>0){let a=sv.get(x.k);if(!a)sv.set(x.k,a=[]);a.push(r.w/x.q)}}
   sv.forEach((a,k)=>{if(a.length>=3){const m=a.reduce((p,c)=>p+c,0)/a.length,sd=Math.sqrt(a.reduce((p,c)=>p+(c-m)*(c-m),0)/(a.length-1));P.get(k).cv=Math.min(0.8,Math.max(0.1,m>0?sd/m:0.35))}});
@@ -1847,6 +1848,33 @@ function pfWhy(name,unit){
   return t+(A.r.s!==2?'（古い年の実績は未読込です。📐設定を開くと全期間で再計算します）':'');
 }
 const pfv=(name,unit)=>pfInfo(name,unit).f;
+/* 使用量の「過去平均」自動入力：単品実績が各品5件以上ある品（または手動係数の品）だけで算出。測り忘れ時の救済用で、登録時は実測値の入力が基本 */
+const PF_AVG_MIN=5; /* 単品登録の数量合計が5台(5枚・5個…)以上の品が対象 */
+function pfAvgPaint(items){
+  const full=pfAuto(),bpd=(full.base&&full.base.perDai)||pfBaseKg,parts=[];let kg=0,minN=Infinity,minTot=0,minU='台';
+  for(const it of items){
+    const q=Number(it.qty)||0;if(!it.name||!(q>0))continue;
+    const u=it.unit||'台',inf=pfInfo(it.name,u),e=full.map.get(pfKey(it.name,u));
+    if(inf.src==='manual'&&bpd>0){const m=q*inf.f*bpd;kg+=m;parts.push({name:it.name,kg:m,manual:true});continue}
+    if(e&&e.fixed&&e.sq>=PF_AVG_MIN&&e.c>0){const m=q*e.c;kg+=m;if(e.sq<minN){minN=e.sq;minTot=e.q;minU=u}parts.push({name:it.name,kg:m});continue}
+    return{ok:false,why:`「${it.name}」は、他の品と同時登録でない（単品の）登録が合計${PF_AVG_MIN}${u}以上ないため、平均で入力できません`+(e?`（全登録${Math.floor(e.q)}${u}・うち単品${Math.floor(e.sq||0)}${u}）`:'')};
+  }
+  if(!parts.length)return{ok:false,why:'品名と数量を入力すると、過去の平均から使用量を出せます'};
+  return{ok:true,kg,parts,minN:isFinite(minN)?minN:null,minTot,minU};
+}
+const paintIsEst=old=>{const pw=V('paint_weight');return !!((window.__paintAvg&&window.__paintAvg===pw)||(old&&old.paint_estimated&&Number(old.paint_weight)===Number(pw)))};
+function detailItems(){const r=[];for(let i=1;i<=10;i++){const n=($('product'+i)?.value||'').trim();if(n)r.push({name:n,qty:parseInt($('quantity'+i)?.value)||(i===1?0:1),unit:($('unit'+i)&&$('unit'+i).value)||'台'})}return r}
+function detailAvgRefresh(){
+  const b=$('detail-avg-btn'),n=$('detail-avg-note');if(!b)return;
+  const r=pfAvgPaint(detailItems());b.disabled=!r.ok;
+  b.textContent=r.ok?`📊 過去の平均で入力（約${r.kg.toFixed(2)}kg）`:'📊 過去の平均で入力';
+  if(n)n.textContent=r.ok?`過去の実績（全登録${Math.floor(r.minTot)}${r.minU}のうち単品登録${Math.floor(r.minN||0)}${r.minU}）の平均です。測れた場合は実測値を入力してください。`:r.why;
+}
+function detailAvgPaint(){
+  const r=pfAvgPaint(detailItems());if(!r.ok)return uiAlert(r.why);
+  const v=r.kg.toFixed(2);$('paint_weight').value=v;window.__paintAvg=v;$('paint_weight').dispatchEvent(new Event('input',{bubbles:true}));
+  window.appToast&&window.appToast('🔵 過去の平均で入力しました（実績は「自動計算ベース」と記録されます）');
+}
 const itemW=i=>(Number(i&&i.qty)||0)*pfv(i&&i.name,i&&i.unit);
 /* 同時登録の塗料の按分：各品の「想定量（数量×係数×OW2の1台量）」を出し、合計との差は“ばらつきの大きい品ほど多く”調整して合計に合わせる。
    ばらつき＝その品の単品実績の変動係数（3件以上）。実績が少ない/手動/係数なしの品は既定のばらつきを使う。 */
@@ -2388,9 +2416,9 @@ $('p-form').onsubmit=e=>{
     if(causeQ!==ngQ)return uiAlert(`NG台数の合計 ${ngQ}台 と、不具合原因の個数合計 ${causeQ}個 は一致させてください。1台につき1個の原因として記録する運用です。`);
   }
   const th=V('thickness'),old=editId&&fnd('r',editId),
-  rec={timestamp:old&&old.timestamp||Date.now(),date,items,total_qty:tq,operator:os.length?os.join('・'):'-',machine:ms.length?ms.join('・'):'旭サナック',weather:V('weather'),weather_time:V('weather-time')||'12:00',location:(LOC[V('location-select')]||LOC.fukuyama).label,temp:V('temp')||'-',humidity:V('humidity')||'-',paint_weight:parseFloat(V('paint_weight'))||0,thickness:th!==''?parseFloat(th):null,voltage:pf('voltage',50),current:pf('current',20),discharge:pf('discharge',300),air_flow:pf('air_flow',250),preset_no:(old&&!pRe?old.preset_no:selNo)||null,preset_name:(old&&!pRe?old.preset_name:selName)||null,paint_name:(V('bake_paint_select')===''?'':(V('bake_paint_select').startsWith('stored:')?(old&&old.paint_name||decodeURIComponent(V('bake_paint_select').slice(7))):((bakePresets[Number(V('bake_paint_select'))]||{}).name||''))),source_type:'manual',bake_temp:pf('bake_temp',200),bake_time:pf('bake_time',20),status:st,ng_product:ngP,ng_qty:ngQ,ng_products:ngProducts,ng_details:ngD,memo:V('memo')||'-'};
+  rec={timestamp:old&&old.timestamp||Date.now(),date,items,total_qty:tq,operator:os.length?os.join('・'):'-',machine:ms.length?ms.join('・'):'旭サナック',weather:V('weather'),weather_time:V('weather-time')||'12:00',location:(LOC[V('location-select')]||LOC.fukuyama).label,temp:V('temp')||'-',humidity:V('humidity')||'-',paint_weight:parseFloat(V('paint_weight'))||0,thickness:th!==''?parseFloat(th):null,voltage:pf('voltage',50),current:pf('current',20),discharge:pf('discharge',300),air_flow:pf('air_flow',250),preset_no:(old&&!pRe?old.preset_no:selNo)||null,preset_name:(old&&!pRe?old.preset_name:selName)||null,paint_name:(V('bake_paint_select')===''?'':(V('bake_paint_select').startsWith('stored:')?(old&&old.paint_name||decodeURIComponent(V('bake_paint_select').slice(7))):((bakePresets[Number(V('bake_paint_select'))]||{}).name||''))),source_type:paintIsEst(old)?'auto':'manual',paint_estimated:paintIsEst(old),bake_temp:pf('bake_temp',200),bake_time:pf('bake_time',20),status:st,ng_product:ngP,ng_qty:ngQ,ng_products:ngProducts,ng_details:ngD,memo:V('memo')||'-'};
   const wasEdit=!!editId;
-  busy(e.target,()=>save('r',editId,rec).then(()=>{const chg=date!==today();resetP();setToday();wx(today(),fillWx);chg&&onDate();window.appToast&&window.appToast(wasEdit?'✅ 実績を更新しました':'✅ 実績を登録しました');pfCheckAfterSave(rec.items)}).catch(er=>uiAlert('保存エラー: '+er.message)))
+  busy(e.target,()=>save('r',editId,rec).then(()=>{const chg=date!==today();resetP();setToday();wx(today(),fillWx);chg&&onDate();window.__paintAvg=null;window.appToast&&window.appToast(wasEdit?'✅ 実績を更新しました':'✅ 実績を登録しました');pfCheckAfterSave(rec.items)}).catch(er=>uiAlert('保存エラー: '+er.message)))
 };
 function toggleManualEntry(force){
   const wrap=$('manual-entry-wrap'),btn=$('quick-manual-open-2'),quick=$('quick-entry');
@@ -3328,8 +3356,21 @@ const toggleCursor=()=>cur.toggle();
     const cur=(q('quick-product-'+currentRow)?.value||'').trim();
     box.querySelectorAll('.quick-option-btn').forEach(b=>b.classList.toggle('selected',!!cur&&b.dataset.qProduct===cur));
   }
+  function quickItems(){const r=[];for(let i=1;i<=MAX;i++){const n=q('quick-product-'+i)?.value?.trim();if(n)r.push({name:n,qty:Number(q('quick-qty-'+i)?.value)||0,unit:q('quick-unit-'+i)?.value||'台'})}return r}
+  function avgRefresh(){
+    const b=q('quick-avg-btn'),n=q('quick-avg-note');if(!b)return;
+    const r=pfAvgPaint(quickItems());b.disabled=!r.ok;
+    b.textContent=r.ok?`📊 過去の平均で入力（約${Math.max(0.1,Math.round(r.kg*10)/10)}kg）`:'📊 過去の平均で入力';
+    if(n)n.textContent=r.ok?`過去の実績（全登録${Math.floor(r.minTot)}${r.minU}のうち単品登録${Math.floor(r.minN||0)}${r.minU}）の平均です。単品登録は使用量がそのまま分かるため、これを平均しています。測り忘れた時だけ使い、測れた場合は実測値を入力してください。`:r.why;
+  }
+  function quickAvgPaint(){
+    const r=pfAvgPaint(quickItems());if(!r.ok)return uiAlert(r.why);
+    const e=q('quick-paint-weight');if(!e)return;const v=String(Math.max(0.1,Math.round(r.kg*10)/10));
+    e.value=v;window.__paintAvg=v;e.dispatchEvent(new Event('input',{bubbles:true}));update();
+    appToast?.('🔵 過去の平均で入力しました（実績は「自動計算ベース」と記録されます）');
+  }
   function update(){
-    markSelectedPreset();applyQuickBake();paintChips();
+    markSelectedPreset();applyQuickBake();paintChips();avgRefresh();
     const ps=[];for(let i=1;i<=rowCount;i++){const n=q('quick-product-'+i)?.value?.trim(),v=q('quick-qty-'+i)?.value;if(n)ps.push(v?`${n} × ${v}${q('quick-unit-'+i)?.value||'台'}`:n)}
     const op=[q('quick-operator1')?.value,q('quick-operator2')?.value].filter(Boolean).join('・'),ma=[q('quick-machine1')?.value,q('quick-machine2')?.value].filter(Boolean).join('・'),pn_=q('quick-paint')?.value||'',bt_=q('quick-bake-temp')?.value,bm_=q('quick-bake-time')?.value,bk=pn_&&bt_!==''&&bt_!=null&&bm_!==''&&bm_!=null?{temp:bt_,time:bm_,def:!bakeOf(pn_).preset&&q('quick-bake-temp').dataset.manual!=='1'}:null,pa=[pn_,q('quick-paint-weight')?.value?`${q('quick-paint-weight').value}kg`:'',bk?`焼付 ${bk.temp}℃/${bk.time}分${bk.def?'（既定）':''}`:''].filter(Boolean).join(' / ');
     const put=(id,v)=>{const e=q(id);if(!e)return;e.textContent=v||'未入力';e.classList.toggle('empty',!v)};put('quick-summary-product',ps.join(' / '));put('quick-summary-operator',op);put('quick-summary-machine',ma);put('quick-summary-paint',pa);const c=q('quick-confirm-text');if(c)c.textContent=`品名・数：${ps.join(' / ')||'未入力'} ｜ 塗装者：${op||'未入力'} ｜ 塗装機：${ma||'未入力'} ｜ 塗料・使用量：${pa||'未入力'} ｜ 判定：OK`;
@@ -3358,7 +3399,7 @@ const toggleCursor=()=>cur.toggle();
     if(typeof uiConfirm==='function')uiConfirm('簡易登録の入力内容をクリアしますか？').then(ok=>{if(ok)doClearQuick()});else if(confirm('簡易登録の入力内容をクリアしますか？'))doClearQuick();
   }
   /* 登録・更新の保存成功後、通常フォームのresetPからも呼べるよう公開（確認ダイアログなしで自動的に空にする） */
-  window.__resetQuickEntry=()=>{doClearQuick()};window.__quickPaintRefresh=()=>{paintPresets();update()};
+  window.quickAvgPaint=quickAvgPaint;document.addEventListener('input',ev=>{const id=ev.target&&ev.target.id||'';if(/^(product|quantity)\d+$/.test(id))detailAvgRefresh()});document.addEventListener('change',ev=>{const id=ev.target&&ev.target.id||'';if(/^(product|quantity|unit)\d+$/.test(id))detailAvgRefresh()});setTimeout(detailAvgRefresh,0);window.__resetQuickEntry=()=>{doClearQuick()};window.__quickPaintRefresh=()=>{paintPresets();update()};
   function applyTouchNumericMode(){
     const touch=window.matchMedia?.('(pointer:coarse)').matches;
     q('quick-entry')?.querySelectorAll('input[type="number"]').forEach(el=>{
