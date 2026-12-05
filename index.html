@@ -1424,7 +1424,7 @@ function refreshModals(){['p','c'].forEach(t=>{if($(T[t].o).style.display==='fle
 
 /* ---------- 想定外のエラーを黙殺せず通知（連続表示は抑制） ---------- */
 (()=>{let last=0;const report=m=>{console.error(m);const n=Date.now();if(n-last>8000&&window.appToast){last=n;window.appToast('⚠️ 処理中にエラーが発生しました。もう一度お試しください')}};
-window.addEventListener('error',e=>{if(e.error||e.message)report(e.error||e.message)});window.addEventListener('unhandledrejection',e=>report(e.reason))})();
+window.addEventListener('error',e=>{if(/ResizeObserver loop/i.test(e.message||''))return;if(e.error||e.message)report(e.error||e.message)});window.addEventListener('unhandledrejection',e=>report(e.reason))})();
 
 /* ---------- ログイン ---------- */
 function checkPassword(){
@@ -2018,7 +2018,7 @@ function rk(id,rows,empty,bg){
 const srt=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]);
 /* 実質換算（台=1.0基準の重み付け合計）。小物・平板など単位が混在していても、ざっくり実態に近い件数・再塗装率を出すための補助値 */
 const itemsConv=items=>Array.isArray(items)?items.reduce((s,i)=>s+itemW(i),0):0;
-function trendBucket(date,span){if(span<=14)return date;const d=pd(date);if(span<=90){d.setDate(d.getDate()-((d.getDay()+6)%7));return ds(d)}return date.slice(0,7)}
+function trendBucket(date,mode){if(mode==='day')return date;const d=pd(date);if(mode==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));return ds(d)}return date.slice(0,7)}
 function trendLabel(key,mode){if(mode==='day'){const d=pd(key);return `${d.getMonth()+1}/${d.getDate()}`}if(mode==='week'){const d=pd(key),e=D(d,6);return `${d.getMonth()+1}/${d.getDate()}～${e.getMonth()+1}/${e.getDate()}`}const [y,m]=key.split('-');return `${y}/${Number(m)}`}
 function trendWeekday(key){return '日月火水木金土'[pd(key).getDay()]}
 /* ---- グラフ描画：SIRIUS週報・月報・年報出力ビュー(pasukari_Runner)と同一デザインのSVGトレンドチャート ---- */
@@ -2059,9 +2059,9 @@ function trBars(b,vals,o){
   let s=`<defs><linearGradient id="${uid}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}" stop-opacity=".85"/></linearGradient>`+
     `<linearGradient id="${uid}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}" stop-opacity=".5"/><stop offset="1" stop-color="${c2}" stop-opacity=".42"/></linearGradient>`+
     `<linearGradient id="${uid}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
-  b.forEach((x,i)=>{if(x.wk)s+=`<rect x="${(PL+bw*i).toFixed(1)}" y="${PT}" width="${bw.toFixed(1)}" height="${ih}" fill="#f3f6fb"/>`});
+  b.forEach((x,i)=>{if(x.wk)s+=`<rect x="${(PL+bw*i).toFixed(1)}" y="${PT}" width="${bw.toFixed(1)}" height="${ih}" fill="#fdecef"/>`});
   for(let v=0;v<=max+1e-9;v+=sc.step){const y=Y(v);s+=`<line x1="${PL}" x2="${W-PR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${v===0?'#cbd5e1':'#e6ecf4'}" stroke-width="${v===0?1.4:1}"/><text x="${PL-7}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="${pr?9:10}" fill="#94a3b8" font-weight="600">${Math.round(v*10)/10}</text>`}
-  const w=Math.max(3,Math.min(44,bw*(n<=8?.5:n<=16?.58:.7))),all=bw>=(pr?15:19)||n<=16;
+  const w=Math.max(2.5,Math.min(44,bw*(n<=8?.5:n<=16?.58:n<=40?.7:.78))),vl=Math.max(1,...vals.map(v=>fmt(v).length)),all=n<=16||bw>=vl*(pr?5.4:6.4)+4;
   vals.forEach((v,i)=>{
     const x=xs[i]-w/2;
     if(v>0){
@@ -2069,7 +2069,7 @@ function trBars(b,vals,o){
       const fill=i===peak?`url(#${uid}p)`:b[i].wk?`url(#${uid}w)`:`url(#${uid}n)`;
       s+=`<path d="M${x.toFixed(1)},${base} V${(y+rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x+rr).toFixed(1)},${y.toFixed(1)} H${(x+w-rr).toFixed(1)} Q${(x+w).toFixed(1)},${y.toFixed(1)} ${(x+w).toFixed(1)},${(y+rr).toFixed(1)} V${base} Z" fill="${fill}"${i===peak?` stroke="${c2}" stroke-width="1"`:''}/>`;
       if(i===peak)s+=`<rect x="${(x-3).toFixed(1)}" y="${(y-3).toFixed(1)}" width="${(w+6).toFixed(1)}" height="${(h+3).toFixed(1)}" rx="${Math.min(9,(w+6)/2).toFixed(1)}" fill="${c2}" opacity=".10"/>`;
-    }else s+=`<rect x="${(xs[i]-Math.min(w,10)/2).toFixed(1)}" y="${base-2.5}" width="${Math.min(w,10).toFixed(1)}" height="2.5" rx="1.25" fill="#d5deea"/>`;
+    }else if(!b[i].future)s+=`<rect x="${(xs[i]-Math.min(w,10)/2).toFixed(1)}" y="${base-2.5}" width="${Math.min(w,10).toFixed(1)}" height="2.5" rx="1.25" fill="#d5deea"/>`;
   });
   if(showAvg){
     const y=Y(av),txt=`平均 ${fmt(av)}`,tw=Math.max(34,[...txt].reduce((a,c)=>a+(c.charCodeAt(0)>255?10.5:6),12));
@@ -2083,9 +2083,11 @@ function trBars(b,vals,o){
     if(isP&&n>1)s+=`<rect x="${(xs[i]-tw/2).toFixed(1)}" y="${(y-11).toFixed(1)}" width="${tw.toFixed(1)}" height="${pr?14:16}" rx="${pr?7:8}" fill="${c2}"/><text x="${xs[i].toFixed(1)}" y="${(y+(pr?-0.8:0.4)).toFixed(1)}" text-anchor="middle" font-size="${pr?9:11}" font-weight="800" fill="#fff">${t}</text>`;
     else s+=`<text x="${xs[i].toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${pr?9:11}" font-weight="800" fill="#1e293b" style="${TR_HALO}">${t}</text>`;
   });
-  const lw=Math.max(0,...b.map(x=>[...String(x.label)].reduce((a,c)=>a+(c.charCodeAt(0)>255?10:5.8),0))),step=few?(n<=14?1:Math.ceil(n/7)):Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(lw+12))))),dowCol=d=>d===0?'#e11d48':d===6?'#0284c7':'#64748b';
+  const FX=b.some(x=>x.fixed),lw=Math.max(0,...b.map(x=>[...String(x.label)].reduce((a,c)=>a+(c.charCodeAt(0)>255?10:5.8),0))),step=few?(n<=14?1:Math.ceil(n/7)):Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(lw+12))))),dowCol=d=>d===0?'#e11d48':d===6?'#0284c7':'#64748b';
+  let lastLx=-1e9;
   b.forEach((x,i)=>{
-    if(!(i%step===0||(i===n-1&&(n-1)%step>=Math.ceil(step/2))))return;
+    if(FX?!x.fixed:!(i%step===0||(i===n-1&&(n-1)%step>=Math.ceil(step/2))))return;
+    if(FX){if(xs[i]-lastLx<lw+8)return;lastLx=xs[i]}
     s+=`<text x="${xs[i].toFixed(1)}" y="${base+15}" text-anchor="middle" font-size="${pr?9:10.5}" fill="${dowCol(x.dow)}" font-weight="${few?700:600}">${esc(x.label)}</text>`;
     if(few&&x.sub)s+=`<text x="${xs[i].toFixed(1)}" y="${base+28}" text-anchor="middle" font-size="${pr?8.5:10}" fill="${dowCol(x.dow)}" opacity=".85">${esc(x.sub)}</text>`;
   });
@@ -2125,7 +2127,7 @@ function trBindTip(box){
 function trHideTip(box){const t=box.querySelector('.tip');if(t)t.classList.remove('on');const g=box.querySelector('.tr-guide');if(g)g.setAttribute('visibility','hidden')}
 document.addEventListener('pointerdown',e=>{document.querySelectorAll('.summary-trend-chartbox').forEach(b=>{if(!b.contains(e.target))trHideTip(b)})});
 /* 軸ラベルは短縮（月別=「1月」、週別=週の開始日）。複数年にまたがる場合のみ年を付す。詳細は吹き出し(title)に残す */
-const trAdaptB=(arr,mode)=>{const multi=new Set(arr.map(x=>x.key.slice(0,4))).size>1;return arr.map((x,i)=>{let label=x.label;if(mode==='month'){const[y,m]=x.key.split('-');label=multi&&(i===0||m==='01')?`${y}/${+m}`:`${+m}月`}else if(mode==='week')label=String(x.label).split('～')[0];return{v:x.v,wk:!!x.weekend,dow:mode==='day'?pd(x.key).getDay():-1,label,sub:mode==='day'?trendWeekday(x.key):'',title:x.title}})};
+const trAdaptB=(arr,mode)=>{const multi=new Set(arr.map(x=>x.key.slice(0,4))).size>1,ta=today(),dense=mode==='day'&&arr.length>14;return arr.map((x,i)=>{let label=x.label,fixed=false,future=false;if(mode==='day'){future=x.key>ta;if(dense){const dn=+x.key.slice(8,10);label=String(dn);fixed=dn===1||dn%5===0}}if(mode==='week'){future=x.key>ta;const d0=pd(x.key);let mo=0;for(let t=0;t<7;t++){const z=D(d0,t);if(z.getDate()===1){mo=z.getMonth()+1;break}}if(i===0&&!mo)mo=d0.getMonth()+1;label=mo?mo+'月':'';fixed=!!mo}if(mode==='month'){const[y,m]=x.key.split('-');label=multi&&(i===0||m==='01')?`${y}/${+m}`:`${+m}月`}else if(mode==='week')label=String(x.label).split('～')[0];return{v:x.v,wk:!!x.weekend,dow:mode==='day'?pd(x.key).getDay():-1,label:mode==='week'?label:label,fixed,future,sub:mode==='day'&&!dense?trendWeekday(x.key):'',title:mode==='day'?`${trendLabel(x.key,'day')}(${trendWeekday(x.key)})`:x.title}})};
 function renderTrendPanel(kind,data,meta){
   const isNg=kind==='ng',cls=isNg?'ng':'qty',title=isNg?'再塗装発生の推移':'塗装数量の推移';
   const boxId='trbox-'+cls+'-'+(++TR_GID);meta.boxId=boxId;
@@ -2136,8 +2138,13 @@ function renderTrendPanel(kind,data,meta){
 }
 function renderSummaryTrends(g){
   const box=$('summary-trends-card');if(!box)return;if(!g){box.innerHTML='';return}
-  const span=Math.max(1,Math.round((pd(g[1])-pd(g[0]))/86400000)+1),mode=span<=14?'day':span<=90?'week':'month',buckets={};
-  for(const r of all('r')){if(!r.date||r.date<g[0]||r.date>g[1])continue;const key=trendBucket(r.date,span);if(!buckets[key])buckets[key]={q:0,n:0,raw:0};buckets[key].q+=itemsConv(r.items);buckets[key].raw+=Number(r._q)||0;buckets[key].n+=r.status==='NG'?(Number(r.ng_qty)||1):0}
+  const pk=(typeof P!=='undefined'&&P.sum)?P.sum.k:'custom',ta=today();
+  /* 週間=7日・月間=その月の全日（30/31本）・年間=1年分を週ごと。任意期間のみ長さで自動切替 */
+  if(pk==='week'){const d=pd(g[0]);d.setDate(d.getDate()-((d.getDay()+6)%7));g=[ds(d),ds(D(d,6))]}
+  else if(pk==='month'){const d=pd(g[0]);g=[ds(new Date(d.getFullYear(),d.getMonth(),1)),ds(new Date(d.getFullYear(),d.getMonth()+1,0))]}
+  else if(pk==='year'){const y=g[0].slice(0,4);g=[y+'-01-01',y+'-12-31']}
+  const span=Math.max(1,Math.round((pd(g[1])-pd(g[0]))/86400000)+1),mode=pk==='year'?'week':(pk==='week'||pk==='month')?'day':span<=45?'day':span<=400?'week':'month',buckets={};
+  for(const r of all('r')){if(!r.date||r.date<g[0]||r.date>g[1])continue;const key=trendBucket(r.date,mode);if(!buckets[key])buckets[key]={q:0,n:0,raw:0};buckets[key].q+=itemsConv(r.items);buckets[key].raw+=Number(r._q)||0;buckets[key].n+=r.status==='NG'?(Number(r.ng_qty)||1):0}
   let keys=[];
   if(mode==='day'){for(let d=pd(g[0]);d<=pd(g[1]);d=D(d,1))keys.push(ds(d))}
   else if(mode==='week'){for(let d=pd(g[0]);d<=pd(g[1]);d=D(d,7)){d.setDate(d.getDate()-((d.getDay()+6)%7));const k=ds(d);if(!keys.includes(k))keys.push(k)}}
@@ -2155,7 +2162,7 @@ function renderSummaryTrends(g){
     box._trObserved=true;
     if('ResizeObserver' in window){
       let trLw=box.clientWidth;
-      new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width);if(Math.abs(nw-trLw)>3){trLw=nw;if(TR_LAST_G)renderSummaryTrends(TR_LAST_G)}}).observe(box);
+      let trT=0;new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width);if(Math.abs(nw-trLw)>3){trLw=nw;clearTimeout(trT);trT=setTimeout(()=>{if(TR_LAST_G)renderSummaryTrends(TR_LAST_G)},120)}}).observe(box);
     }else window.addEventListener('resize',()=>{if(TR_LAST_G)renderSummaryTrends(TR_LAST_G)});
   }
 }
@@ -2676,8 +2683,9 @@ $('sum-cards').innerHTML=`<div class="summary-grid-ng summary-dashboard-cards">
 </div>
 <div class="summary-note">実質換算について：台・枚・個などの数量を、製品ごとのサイズ係数（基準：OW2の1台＝1.0。過去実績から自動算出、算出できない品は手動係数または単位係数）で換算した集計値です。大きい品は重く、小さい品は軽く数えます。実質再塗装率も、この実質総件数を母数に算出しています。換算値は統計比較用で、実際の台数・枚数・個数そのものではありません。なお、戻り品再塗装（後日の検品や客先でのNG品）はこの集計には含まれません。</div>
 <div id="summary-trends-card" class="summary-trends-card"></div>
-<div id="repaint-ana-card"></div>
-<div id="paint-ana-card"></div>`;
+<div id="qty-ana-card"></div>
+<div id="paint-ana-card"></div>
+<div id="repaint-ana-card"></div>`;
 document.querySelectorAll('.cause-tabs[data-t]').forEach(e=>{
   const t=e.dataset.t;
   const bc=t==='list'?'btn-tab':'btn-tab pt';if(t!=='list'){e.classList.add('pt-row');e.parentElement&&e.parentElement.classList.add('pt-wrap')}
@@ -3708,7 +3716,7 @@ function repConv(r){
   const tq=it.reduce((a,i)=>a+(Number(i.qty)||0),0);return tq>0?q*itemsConv(it)/tq:q;
 }
 window.RA_AD={
-  box:'repaint-ana-card',print:false,
+  box:'repaint-ana-card',boxes:['repaint-ana-card','qty-ana-card','paint-ana-card'],print:false,
   today:()=>today(),norm:normName,
   archOK:()=>A.r.s===2,loadArch:()=>loadArch('r'),archLabel:'過去データをすべて読み込む',
   state:()=>{const p=P.sum;return{k:p.k,o:p.o||0,g:rg('sum',ranges())}},
@@ -3717,8 +3725,8 @@ window.RA_AD={
     const np=ng?(Array.isArray(r.ng_products)&&r.ng_products.length?r.ng_products.map(x=>({n:String(x.name||'不明').trim()||'不明',q:Number(x.qty)||0})):[{n:String(r.ng_product||((r.items||[]).length===1?r.items[0].name:'')||'不明').trim(),q:Number(r.ng_qty)||1}]):[];
     const cs=ng?(Array.isArray(r.ng_details)&&r.ng_details.length?r.ng_details.map(x=>({n:String(x.cause||'原因未入力').trim()||'原因未入力',q:Number(x.qty)||1})):[{n:String(r.ng_cause||(r.ng_causes&&r.ng_causes[0])||'原因未入力').trim()||'原因未入力',q:Number(r.ng_qty)||1}]):[];
     const a=String(r.operator||'').split('・').map(s=>s.trim()).filter(s=>s&&s!=='-');
-    const items=(Array.isArray(r.items)?r.items:[]).map(i=>({key:normName(i.name),name:String(i.name||'').trim(),qty:Number(i.qty)||0,unit:i.unit||'台'})).filter(i=>i.key);
-    return{date:r.date,ts:r.timestamp||0,qc:itemsConv(r.items)||0,ngC:ng?repConv(r):0,ngR:ng?(Number(r.ng_qty)||1):0,items,np,cs,op:a.length?a.sort((x,y)=>x.localeCompare(y,'ja')).join('＋'):'不明'};
+    const items=(Array.isArray(r.items)?r.items:[]).map(i=>({key:normName(i.name),name:String(i.name||'').trim(),qty:Number(i.qty)||0,unit:i.unit||'台',c:itemW(i)})).filter(i=>i.key);
+    return{date:r.date,ts:r.timestamp||0,qc:itemsConv(r.items)||0,ngC:ng?repConv(r):0,ngR:ng?(Number(r.ng_qty)||1):0,w:Number(r._w)||Number(r.paint_weight)||0,items,np,cs,op:a.length?a.sort((x,y)=>x.localeCompare(y,'ja')).join('＋'):'不明'};
   })
 };
 /* ===== 再塗装の分析（共通モジュール：登録アプリ／出力ビュー） =====
@@ -3744,7 +3752,7 @@ window.RA_AD={
     if(k==='year')return a===0?'今年':a===1?'去年':a===2?'一昨年':a+'年前';
     return k==='custom'?'任意の期間':'期間'};
   const RA={open:0,base:'all',basis:'prev',s1:'chg',s2:'chg',f1:'all',f2:'all',x1:0,x2:0,x3:0,x4:0,x5:0,q1:'',q2:'',flt:null,D:null,st:null};
-  window.__RA=RA;
+  window.__RA=RA;window.RA_U={esc,f1,nf,md,wdOf,days,addD,pname,prevRange};
 
   /* ---------- 集計 ---------- */
   function stats(rs){
@@ -3865,7 +3873,7 @@ window.RA_AD={
     const causes=D.cause.map(o=>({...o,cls:cls(o[bk],true)}));
     const ops=D.ops.map(o=>({...o,cls:cls(o[bk],o[bk]!=null)}));
     const prim=RA.basis==='prev'?pl:'過去平均';
-    const pr1=pick(rows,'f1','s1',bk,nf(RA.q1),RA.x1,6),pr2=pick(causes,'f2','s2',bk,nf(RA.q2),RA.x2,5);
+    const pr1=pick(rows,'f1','s1',bk,nf(RA.q1),RA.x1,RA.pm?5:6),pr2=pick(causes,'f2','s2',bk,nf(RA.q2),RA.x2,5);
     /* 比較サマリー */
     const dR=(a,b)=>a!=null&&b!=null?a-b:null;
     const sumRows=[
@@ -3883,7 +3891,7 @@ window.RA_AD={
     const t2=head(D,cols5.map((c,i)=>i===0?'原因':c))+(pr2.show.map(rowC).join('')||`<div class="ra-empty">${RA.q2?'該当する原因がありません':'この条件に当てはまる原因はありません'}</div>`);
     const opsSorted=[...ops].sort((a,b)=>b.k-a.k);
     const t3=head(D,cols5.map((c,i)=>i===0?'作業者':c))+(opsSorted.map(rowO).join('')||'<div class="ra-empty">該当なし</div>');
-    const mx=D.pairs.length?D.pairs[0].k||1:1,PL=RA.x4?D.pairs.slice(0,300):D.pairs.slice(0,6);
+    const mx=D.pairs.length?D.pairs[0].k||1:1,PL=RA.x4?D.pairs.slice(0,300):D.pairs.slice(0,RA.pm?4:6);
     const pl_=PL.map(x=>{const prd=D.pk.get(AD.norm(x.p)),tot=prd?prd.k:0,d=x.k-x.pk;return`<div class="ra-pr cl${F&&F.t==='p'&&F.p===x.p&&F.c===x.c?' sel':''}" data-ft="p" data-fp="${esc(x.p)}" data-fc="${esc(x.c)}"><div class="a">${esc(x.p)} <span>×</span> ${esc(x.c)}</div><div class="n">${x.k}回 <span class="${d>0?'u':d<0?'d':'n0'}">${d===0?'±0':(d>0?'▲+':'▼−')+Math.abs(d)}</span></div><div class="m">${pl} ${x.pk}回${tot?`・${esc(x.p)}の再塗装 ${tot}件中`:''}${x.last?'・直近 '+md(x.last):''}</div><div class="bar"><i style="width:${x.k/mx*100}%"></i></div></div>`}).join('')||'<div class="ra-empty">この期間の再塗装はありません</div>';
     let EV=D.events;if(F)EV=EV.filter(e=>F.t==='n'?e.p.some(p=>AD.norm(p.n)===F.v):F.t==='c'?e.c.some(c=>c.n===F.v):F.t==='o'?e.o===F.v:e.p.some(p=>p.n===F.p)&&e.c.some(c=>c.n===F.c));
     const EL=RA.x5?EV.slice(0,400):EV.slice(0,8);
@@ -3916,13 +3924,14 @@ ${show?detail(D):''}</section>`;
     if(keep){const el=box.querySelector(`[data-q="${keep.q}"]`);if(el){el.focus();try{el.setSelectionRange(keep.pos,keep.pos)}catch(_){}}}
   }
   function run(){
+    try{(window.RA_hooks||[]).forEach(f=>f())}catch(e){console.warn('hook',e)}
     const box=$(AD.box);if(!box)return;
     const st=AD.state();if(!st||!st.g){RA.D=null;render();return}
     RA.st=st;try{RA.D=compute(st)}catch(e){console.warn('ra',e);RA.D=null}render();
   }
   window.renderRepaintAnalysis=run;
   /* 印刷前に全件展開／印刷後に元へ戻す */
-  window.RA_printExpand=function(on){if(on){RA._s={open:RA.open,x1:RA.x1,x2:RA.x2,x4:RA.x4,x5:RA.x5,f1:RA.f1,f2:RA.f2,flt:RA.flt,q1:RA.q1,q2:RA.q2};RA.open=1;RA.x1=RA.x2=RA.x4=RA.x5=0;RA.f1='chg';RA.f2='chg';RA.flt=null;RA.q1=RA.q2=''}else if(RA._s){Object.assign(RA,RA._s);RA._s=null}render()};
+  window.RA_printExpand=function(on){if(on){RA._s={pm:RA.pm,open:RA.open,x1:RA.x1,x2:RA.x2,x4:RA.x4,x5:RA.x5,f1:RA.f1,f2:RA.f2,flt:RA.flt,q1:RA.q1,q2:RA.q2};RA.pm=1;RA.open=1;RA.x1=RA.x2=RA.x4=RA.x5=0;RA.f1='chg';RA.f2='chg';RA.flt=null;RA.q1=RA.q2=''}else if(RA._s){Object.assign(RA,RA._s);RA._s=null}render()};
   document.addEventListener('click',e=>{
     const box=$(AD.box);if(!box||!box.contains(e.target))return;
     const t=e.target.closest('button,.ra-r.cl,.ra-pr.cl');if(!t)return;
@@ -3979,13 +3988,157 @@ ${show?detail(D):''}</section>`;
 .ra-note{font-size:10.5px;color:#64748b;margin-top:14px;line-height:1.6}
 @media(max-width:800px){.ra-card{padding:12px}.ra-kp{grid-template-columns:1fr;gap:6px}.ra-k{padding:8px 10px}.ra-k b{font-size:20px}.ra-grid{grid-template-columns:1fr}.ra-say>div{grid-template-columns:68px 1fr}.ra-sec h4 .ra-seg{margin-left:0;width:100%}.ra-sec h4 .ra-seg button{flex:1}
 .ra-rh{display:none}.ra-r{grid-template-columns:repeat(3,minmax(0,1fr))}.ra-r .ra-n{grid-column:1/-1}.ra-c{align-items:flex-start}.ra-c i{display:block}.ra-chg{font-size:10.5px;padding:2px 6px}}
-@media print{.ra-card{box-shadow:none;border:1px solid #cbd5e1;break-inside:auto}.ra-seg,.ra-fc,.ra-ctl,.ra-exb,.ra-srch,.ra-more,.ra-arch,.ra-fl button{display:none!important}.ra-tw.ex,.ra-pl.ex{max-height:none;overflow:visible;border:0;padding:0}.ra-r,.ra-pr,.ra-lg tr{break-inside:avoid;page-break-inside:avoid}.ra-grid{grid-template-columns:1fr 1fr;gap:10px 14px}.ra-r{padding:3px 2px;gap:3px 5px}.ra-n{font-size:8px}.ra-n small{font-size:6.5px}.ra-c b{font-size:8px}.ra-c b .big{font-size:9px}.ra-c em{font-size:6.5px}.ra-chg{font-size:7px;padding:1px 4px}.ra-say{font-size:8.5px;padding:5px 8px}.ra-k b{font-size:14px}.ra-k .ln{font-size:7.5px}.ra-sec h4{font-size:9px}.ra-lg{font-size:7.5px}.ra-note,.ra-ref{font-size:6.5px}.ra-pr .a{font-size:8px}.ra-pr .m{font-size:6.5px}.ra-card{padding:6px 8px;margin:0}.ra-hd>b{font-size:10px}.ra-per{font-size:7px;padding:2px 7px}.ra-per small{font-size:6px}.ra-kp{grid-template-columns:repeat(3,1fr);gap:4px}.ra-k{padding:4px 6px}.ra-k i{font-size:6px}.ra-k b.s{font-size:10px}.ra-k .ln em{font-size:6px}.ra-lb{font-size:6px}.ra-say>div{grid-template-columns:44px 1fr;gap:4px}.ra-say{gap:2px;margin:6px 0}.ra-dim{font-size:6.5px}.ra-rc{font-size:7px;margin-top:5px}.ra-rc .t{font-size:6.5px}.ra-ev{padding:1px 6px}.ra-ev em{font-size:6px}.ra-detail{margin-top:6px;padding-top:6px}.ra-rh{display:grid;font-size:6px}.ra-r{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}.ra-r .ra-n{grid-column:auto}.ra-c{align-items:flex-end}.ra-c i{display:none}.ra-grid{gap:8px 12px;margin-top:6px}.ra-pr{padding:3px 2px}.ra-pr .n{font-size:8px}.ra-lg td{padding:2px 3px}.ra-ref{padding:2px 6px;margin-bottom:4px}.ra-op{font-size:6px}.ra-sec h4{font-size:7.5px;margin-bottom:3px}.ra-cnt{font-size:6px}.ra-say{font-size:7.5px}.ra-k b{font-size:12px}.ra-k b.s{font-size:9px}.ra-k .ln{font-size:6.5px}.ra-lg td{font-size:6.5px!important}.ra-lg .dt small,.ra-lg .pn small{font-size:5.5px!important}.ra-lg .q{font-size:6px!important}.ra-sec h4 .ra-seg{display:none}.ra-sec.cmp,.ra-sec.ev,.ra-rc,.ra-note{display:none!important}.ra-card{padding:4px 6px;border-radius:3px}.ra-say{margin:3px 0;padding:3px 6px}.ra-kp{margin:0}.ra-detail{margin-top:3px;padding-top:3px}.ra-grid{margin-top:3px;gap:5px 10px}.ra-r{padding:2px 2px}.ra-pr{padding:2px 2px}.ra-hd{gap:5px}}`;
+@media print{.ra-card{box-shadow:none;border:1px solid #cbd5e1;break-inside:auto}.ra-seg,.ra-fc,.ra-ctl,.ra-exb,.ra-srch,.ra-more,.ra-arch,.ra-fl button{display:none!important}.ra-tw.ex,.ra-pl.ex{max-height:none;overflow:visible;border:0;padding:0}.ra-r,.ra-pr,.ra-lg tr{break-inside:avoid;page-break-inside:avoid}.ra-grid{grid-template-columns:1fr 1fr;gap:10px 14px}.ra-r{padding:3px 2px;gap:3px 5px}.ra-n{font-size:8px}.ra-n small{font-size:6.5px}.ra-c b{font-size:8px}.ra-c b .big{font-size:9px}.ra-c em{font-size:6.5px}.ra-chg{font-size:7px;padding:1px 4px}.ra-say{font-size:8.5px;padding:5px 8px}.ra-k b{font-size:14px}.ra-k .ln{font-size:7.5px}.ra-sec h4{font-size:9px}.ra-lg{font-size:7.5px}.ra-note,.ra-ref{font-size:6.5px}.ra-pr .a{font-size:8px}.ra-pr .m{font-size:6.5px}.ra-card{padding:6px 8px;margin:0}.ra-hd>b{font-size:10px}.ra-per{font-size:7px;padding:2px 7px}.ra-per small{font-size:6px}.ra-kp{grid-template-columns:repeat(3,1fr);gap:4px}.ra-k{padding:4px 6px}.ra-k i{font-size:6px}.ra-k b.s{font-size:10px}.ra-k .ln em{font-size:6px}.ra-lb{font-size:6px}.ra-say>div{grid-template-columns:44px 1fr;gap:4px}.ra-say{gap:2px;margin:6px 0}.ra-dim{font-size:6.5px}.ra-rc{font-size:7px;margin-top:5px}.ra-rc .t{font-size:6.5px}.ra-ev{padding:1px 6px}.ra-ev em{font-size:6px}.ra-detail{margin-top:6px;padding-top:6px}.ra-rh{display:grid;font-size:6px}.ra-r{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}.ra-r .ra-n{grid-column:auto}.ra-c{align-items:flex-end}.ra-c i{display:none}.ra-grid{gap:8px 12px;margin-top:6px}.ra-pr{padding:3px 2px}.ra-pr .n{font-size:8px}.ra-lg td{padding:2px 3px}.ra-ref{padding:2px 6px;margin-bottom:4px}.ra-op{font-size:6px}.ra-sec h4{font-size:7.5px;margin-bottom:3px}.ra-cnt{font-size:6px}.ra-say{font-size:7.5px}.ra-k b{font-size:12px}.ra-k b.s{font-size:9px}.ra-k .ln{font-size:6.5px}.ra-lg td{font-size:6.5px!important}.ra-lg .dt small,.ra-lg .pn small{font-size:5.5px!important}.ra-lg .q{font-size:6px!important}.ra-sec h4 .ra-seg{display:none}.ra-sec.cmp,.ra-sec.ev,.ra-rc,.ra-note{display:none!important}.ra-grid,.ra-sec,.ra-say,.ra-kp{break-inside:avoid;page-break-inside:avoid}.ra-hd{break-after:avoid}.ra-card{padding:4px 6px;border-radius:3px}.ra-say{margin:3px 0;padding:3px 6px}.ra-kp{margin:0}.ra-detail{margin-top:3px;padding-top:3px}.ra-grid{margin-top:3px;gap:5px 10px}.ra-r{padding:2px 2px}.ra-pr{padding:2px 2px}.ra-hd{gap:5px}}`;
   document.head.appendChild(st);
-  try{const sc='#'+AD.box+' ',sh=st.sheet;
-    const conv=rs=>{let o='';for(const r of rs){if(r.cssRules&&r.media){o+='@media '+r.media.mediaText+'{'+conv(r.cssRules)+'}'}else if(r.selectorText){o+=r.selectorText.split(',').map(x=>sc+x.trim()).join(',')+'{'+r.style.cssText+'}'}}return o};
-    st.textContent=conv(sh.cssRules)+sc+'.ra-chg{width:auto}'}catch(e){console.warn('ra css',e)}
+  try{const BX=AD.boxes||[AD.box],sh=st.sheet;
+    const conv=rs=>{let o='';for(const r of rs){if(r.cssRules&&r.media){o+='@media '+r.media.mediaText+'{'+conv(r.cssRules)+'}'}else if(r.selectorText){o+=BX.map(b=>r.selectorText.split(',').map(x=>'#'+b+' '+x.trim()).join(',')).join(',')+'{'+r.style.cssText+'}'}}return o};
+    st.textContent=conv(sh.cssRules)+BX.map(b=>'#'+b+' .ra-chg').join(',')+'{width:auto}'}catch(e){console.warn('ra css',e)}
 })();
 
+/* ===== 塗装数量の分析／塗料使用量の分析（再塗装の分析と同じ見せ方・共通モジュール） ===== */
+(function(){
+  if(window.__ma2Init)return;window.__ma2Init=1;
+  const AD=window.RA_AD,U=window.RA_U;if(!AD||!U)return;
+  const {esc,f1,nf,md,wdOf,days,addD,pname,prevRange}=U;
+  const $=id=>document.getElementById(id);
+  const num=(v,d)=>Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const PCT=5; /* ±5%未満は「ほぼ同じ」 */
+  const sgnS=v=>v>0?'+':'−';
+  function make(cfg){
+    const paint=cfg.metric==='paint',unit=paint?'kg':'件',S={open:0,basis:'prev',base:'all',f:'all',s:'chg',x:0,q:'',x2:0,D:null};
+    const fv=v=>paint?num(v,Math.abs(v)<10?2:1):num(v,1);
+    const rv=r=>paint?r.w:r.qc;
+    const iv=(r,it)=>paint?(r.qc>0?r.w*it.c/r.qc:(r.items.length?r.w/r.items.length:0)):it.c;
+    function agg(rs){
+      const A={tot:0,qc:0,days:new Set(),P:new Map(),O:new Map(),n:rs.length,first:''};
+      for(const r of rs){
+        const v=rv(r);A.tot+=v;A.qc+=r.qc;if(!A.first||r.date<A.first)A.first=r.date;
+        if(r.qc>0||r.w>0)A.days.add(r.date);
+        const o=A.O.get(r.op)||{n:r.op,v:0,q:0,k:0};o.v+=v;o.q+=r.qc;o.k++;A.O.set(r.op,o);
+        for(const it of r.items){const x=A.P.get(it.key)||{key:it.key,n:it.name,v:0,q:0,last:''};x.v+=iv(r,it);x.q+=it.c;if(!x.last||r.date>x.last)x.last=r.date;A.P.set(it.key,x)}
+      }
+      return A;
+    }
+    const cls=(d,ref)=>{if(ref==null)return'na';if(ref===0)return d>0?'up':'eq';const p=d/ref*100;return Math.abs(p)<PCT?'eq':p>0?'up':'dn'};
+    function chip(d,ref,u){
+      const c=cls(d,ref);if(c==='na')return'<span class="ra-chg lo">比較不可</span>';
+      if(c==='eq')return'<span class="ra-chg eq">ほぼ同じ</span>';
+      const t=ref===0?'新規':sgnS(d)+Math.abs(Math.round(d/ref*100))+'%';
+      return`<span class="ra-chg ${c}">${c==='up'?'▲':'▼'} ${sgnS(d)}${fv(Math.abs(d))}${u||unit}<small>${t}</small></span>`;
+    }
+    function compute(st){
+      const g=st.g,td=AD.today(),end=g[1]>td?td:g[1],len=Math.max(1,days(g[0],end)+1);
+      const recs=AD.recs(),cur=recs.filter(r=>r.date>=g[0]&&r.date<=end),pr=prevRange(st,end,len),prev=recs.filter(r=>r.date>=pr[0]&&r.date<=pr[1]);
+      const bTo=addD(g[0],-1),bFrom=S.base==='3m'?addD(g[0],-90):'0000-00-00',base=recs.filter(r=>r.date>=bFrom&&r.date<=bTo);
+      const C=agg(cur),Pv=agg(prev),B=agg(base);
+      let bDays=1;if(B.n){const from=S.base==='3m'?(B.first>bFrom?B.first:bFrom):B.first;bDays=Math.max(1,days(from,bTo)+1)}
+      const hasB=B.n>0,k=(B.days.size>0&&C.days.size>0)?C.days.size/B.days.size:len/bDays; /* 過去平均は「今期間と同じ稼働日数」に換算（稼働日あたりで公平に比較） */
+      const bAct=C.days.size||B.days.size/bDays*len;
+      const M={cur:C.tot,prev:Pv.tot,base:hasB?B.tot*k:null,
+        cd:C.days.size,pd:Pv.days.size,bd:hasB?bAct:null,
+        cpd:C.days.size?C.tot/C.days.size:null,ppd:Pv.days.size?Pv.tot/Pv.days.size:null,bpd:B.days.size?B.tot/B.days.size:null,
+        cu:C.qc>0?C.tot/C.qc:null,pu:Pv.qc>0?Pv.tot/Pv.qc:null,bu:B.qc>0?B.tot/B.qc:null,cq:C.qc,pq:Pv.qc};
+      const keys=new Set([...C.P.keys(),...Pv.P.keys()]);
+      const rows=[...keys].map(key=>{const c=C.P.get(key)||{v:0,q:0,last:'',n:''},p=Pv.P.get(key)||{v:0,q:0},b=B.P.get(key)||{v:0,q:0},nm=c.n||(Pv.P.get(key)||{}).n||key;
+        const bv=hasB?b.v*k:null;
+        return{key,n:nm,v:c.v,pv:p.v,bv,dp:c.v-p.v,db:bv==null?null:c.v-bv,share:C.tot>0?c.v/C.tot*100:0,u:c.q>0?c.v/c.q:null,pu:p.q>0?p.v/p.q:null,last:c.last}});
+      const oks=new Set([...C.O.keys(),...Pv.O.keys()]);
+      const ops=[...oks].map(n=>{const c=C.O.get(n)||{v:0,k:0,q:0},p=Pv.O.get(n)||{v:0},b=B.O.get(n)||{v:0},bv=hasB?b.v*k:null;return{n,v:c.v,k:c.k,pv:p.v,bv,dp:c.v-p.v,db:bv==null?null:c.v-bv,share:C.tot>0?c.v/C.tot*100:0}});
+      const prevLabel=st.k==='custom'?'直前の同じ期間':pname(st.k,(st.o||0)-1);
+      return{st,g,end,len,pr,M,rows,ops,prevLabel,bDays,nBase:B.n,nPrev:Pv.n,partial:g[1]>td,hasB};
+    }
+    const KEY=()=>['db','bv'];
+    function say(D){
+      const M=D.M,pl=D.prevLabel,L=[];
+      if(!(M.cur>0))return`<div class="ra-say"><div><span class="ra-lb w">全体</span><span>この期間の${paint?'塗料使用量':'実績'}はまだありません。</span></div></div>`;
+      const ph=(lab,ref)=>{if(ref==null||!(ref>0)&&ref!==0)return`<span class="ra-dim">${lab}は比較できません</span>`;const d=M.cur-ref,c=cls(d,ref);return`${lab}（${fv(ref)}${unit}）より <span class="${c==='up'?'u2':c==='dn'?'d2':''}">${c==='eq'?'ほぼ同じ':ref===0?'新規':fv(Math.abs(d))+unit+'（'+sgnS(d)+Math.abs(Math.round(d/ref*100))+'%）'+(d>0?'多い':'少ない')}</span>`};
+      const cpdv=M.cd>0?M.cur/M.cd:null,ppdv=M.pd>0?M.prev/M.pd:null,bpdv=M.bpd;
+      const phd=(lab,ref)=>{if(ref==null||cpdv==null)return`<span class="ra-dim">${lab}は比較できません</span>`;const d=cpdv-ref,c=cls(d,ref),u2=unit+'/日';return`${lab}（${fv(ref)}${u2}）${c==='eq'?'と':'より'} <span class="${c==='up'?'u2':c==='dn'?'d2':''}">${c==='eq'?'ほぼ同じ':fv(Math.abs(d))+u2+'（'+sgnS(d)+Math.abs(Math.round(d/ref*100))+'%）'+(d>0?'多い':'少ない')}</span>`};
+      L.push(`<div><span class="ra-lb w">全体</span><span>${paint?'塗料使用量':'実質総件数'}は <b>${fv(M.cur)}${unit}</b>（${M.cd}日稼働${cpdv!=null?'、1日あたり <b>'+fv(cpdv)+unit+'</b>':''}${paint&&M.cu!=null?'、1件あたり '+num(M.cu,3)+'kg':''}）。<b>稼働日あたり</b>で見ると、${phd(pl,ppdv)}、${phd('過去平均',bpdv)}。</span></div>`);
+      L.push(`<div><span class="ra-lb w">合計</span><span class="ra-dim">${pl} ${M.prev>0?fv(M.prev)+unit:'—'}（${M.pd}日稼働）／過去平均 ${M.base==null?'—':fv(M.base)+unit}（同じ${M.cd}稼働日に換算）。稼働日数が違うと合計は単純比較できないため、上は1日あたりで比べています。</span></div>`);
+      const [dk,rk]=KEY(),lab='過去平均比';
+      const up=D.rows.filter(o=>o[dk]!=null&&cls(o[dk],o[rk])==='up').sort((a,b)=>b[dk]-a[dk]),dn=D.rows.filter(o=>o[dk]!=null&&cls(o[dk],o[rk])==='dn').sort((a,b)=>a[dk]-b[dk]);
+      const fm=(o,c)=>`<b>${esc(o.n)}</b> <span class="${c}">${sgnS(o[dk])}${fv(Math.abs(o[dk]))}${unit}</span>`;
+      L.push(`<div><span class="ra-lb u">▲ 増えた</span><span>${up.length?up.slice(0,3).map(o=>fm(o,'u2')).join('／')+(up.length>3?` <span class="ra-dim">ほか ${up.length-3}品名</span>`:''):'<span class="ra-dim">該当なし</span>'} <span class="ra-dim">（${esc(lab)}）</span></span></div>`);
+      L.push(`<div><span class="ra-lb d">▼ 減った</span><span>${dn.length?dn.slice(0,2).map(o=>fm(o,'d2')).join('／')+(dn.length>2?` <span class="ra-dim">ほか ${dn.length-2}品名</span>`:''):'<span class="ra-dim">該当なし</span>'} <span class="ra-dim">（${esc(lab)}）</span></span></div>`);
+      const top=[...D.rows].sort((a,b)=>b.v-a.v)[0];
+      if(top&&top.v>0)L.push(`<div><span class="ra-lb w">最多の品名</span><span><b>${esc(top.n)}</b> が全体の ${Math.round(top.share)}%（${fv(top.v)}${unit}）。</span></div>`);
+      return`<div class="ra-say">${L.join('')}</div>`;
+    }
+    const ln=(lab,d,ref,sub)=>{if(d==null||ref==null)return`<span class="ln"><span class="l">${lab}</span><span class="ra-dim">比較不可</span></span>`;const c=cls(d,ref);return`<span class="ln"><span class="l">${lab}</span>${c==='eq'?'<span class="n0">ほぼ同じ</span>':`<span class="${c==='up'?'u2':'d2'}">${d>0?'▲':'▼'}${fv(Math.abs(d))}${sub||unit}${ref>0?'（'+sgnS(d)+Math.abs(Math.round(d/ref*100))+'%）':''}</span>`}<em>（${fv(ref)}）</em></span>`};
+    function kpis(D){
+      const M=D.M,pl=D.prevLabel,top=[...D.rows].sort((a,b)=>b.v-a.v)[0];
+      const k1=`<div class="ra-k"><i>${paint?'塗料使用量':'実質総件数'}</i><b>${fv(M.cur)}${unit}</b>${ln(pl+'比',M.cur-M.prev,M.prev)}${ln('過去平均比',M.base==null?null:M.cur-M.base,M.base)}<span class="ln"><span class="l">稼働日</span><span class="n0">${M.cd}日</span><em>（${esc(pl)} ${M.pd}日）</em></span></div>`;
+      const k2=paint
+        ?`<div class="ra-k"><i>1件あたり使用量</i><b>${M.cu!=null?num(M.cu,3):'—'}<span style="font-size:12px">kg</span></b>${ln(pl+'比',M.cu!=null&&M.pu!=null?M.cu-M.pu:null,M.pu,'kg')}${ln('過去平均比',M.cu!=null&&M.bu!=null?M.cu-M.bu:null,M.bu,'kg')}</div>`
+        :`<div class="ra-k"><i>稼働日あたり</i><b>${M.cpd!=null?fv(M.cpd):'—'}<span style="font-size:12px">件/日</span></b>${ln(pl+'比',M.cpd!=null&&M.ppd!=null?M.cpd-M.ppd:null,M.ppd,'件')}${ln('過去平均比',M.cpd!=null&&M.bpd!=null?M.cpd-M.bpd:null,M.bpd,'件')}</div>`;
+      const k3=`<div class="ra-k"><i>最多の品名</i><b class="s">${top&&top.v>0?esc(top.n)+' '+fv(top.v)+unit:'—'}</b>${top&&top.v>0?ln('過去平均比',top.db,top.bv):'<span class="ln">&nbsp;</span>'}</div>`;
+      return`<div class="ra-kp">${k1}${k2}${k3}</div>`;
+    }
+    const cell=(lab,val,sub,chp)=>`<div class="ra-c"><i>${lab}</i><b>${val}</b>${sub?`<em>${sub}</em>`:''}${chp||''}</div>`;
+    const gridRow=(name,sub,cells)=>`<div class="ra-r"><div class="ra-n">${name}${sub?`<small>${sub}</small>`:''}</div>${cells.join('')}</div>`;
+    const head=cols=>`<div class="ra-r ra-rh"><div class="ra-n">${cols[0]}</div>${cols.slice(1).map(c=>`<div class="ra-c">${c}</div>`).join('')}</div>`;
+    function detail(D){
+      const M=D.M,pl=D.prevLabel,[dk,rk]=KEY();
+      const rows=D.rows.map(o=>({...o,c:cls(o[dk],o[rk])})),ops=D.ops.map(o=>({...o,c:cls(o[dk],o[rk])}));
+      const cnt={up:0,dn:0,eq:0,na:0};rows.forEach(r=>cnt[r.c]++);
+      let L=rows;if(S.f!=='all')L=L.filter(r=>S.f==='chg'?(r.c==='up'||r.c==='dn'):r.c===S.f);
+      const q=nf(S.q);if(q)L=L.filter(r=>nf(r.n).includes(q));
+      L=[...L].sort(S.s==='amt'?(a,b)=>b.v-a.v:(a,b)=>Math.abs(b[dk]||0)-Math.abs(a[dk]||0));
+      const shown=S.x?L.slice(0,400):L.slice(0,6);
+      const rowP=o=>gridRow(esc(o.n),`${fv(o.v)}${unit}${paint&&o.u!=null?'・'+num(o.u,3)+'kg/件':''}${o.last?'・直近 '+md(o.last):''}`,
+        [cell('今期間',`<span class="big">${fv(o.v)}</span>`,''),cell('構成比',Math.round(o.share)+'%',''),cell('過去平均',o.bv==null?'—':fv(o.bv),'',o.db==null?'<span class="ra-chg lo">比較不可</span>':chip(o.db,o.bv))]);
+      const rowO=o=>gridRow(esc(o.n),`${o.k}回`,[cell('今期間',`<span class="big">${fv(o.v)}</span>`,''),cell('構成比',Math.round(o.share)+'%',''),cell('過去平均',o.bv==null?'—':fv(o.bv),'',o.db==null?'<span class="ra-chg lo">比較不可</span>':chip(o.db,o.bv))]);
+      const sumRows=[
+        gridRow(paint?'塗料使用量':'実質総件数','',[cell('今期間',fv(M.cur)+unit,''),cell(pl,fv(M.prev)+unit,'',chip(M.cur-M.prev,M.prev)),cell('過去平均',M.base==null?'—':fv(M.base)+unit,'',M.base==null?'<span class="ra-chg lo">比較不可</span>':chip(M.cur-M.base,M.base))]),
+        gridRow('稼働日数','実績のあった日',[cell('今期間',M.cd+'日',''),cell(pl,M.pd+'日','',chip(M.cd-M.pd,M.pd,'日')),cell('過去平均',M.bd==null?'—':f1(M.bd)+'日','',M.bd==null?'':chip(M.cd-M.bd,M.bd,'日'))]),
+        gridRow(paint?'1件あたり使用量':'稼働日あたり','',paint?[cell('今期間',M.cu!=null?num(M.cu,3)+'kg':'—',''),cell(pl,M.pu!=null?num(M.pu,3)+'kg':'—','',M.cu!=null&&M.pu!=null?chip(M.cu-M.pu,M.pu,'kg'):''),cell('過去平均',M.bu!=null?num(M.bu,3)+'kg':'—','',M.cu!=null&&M.bu!=null?chip(M.cu-M.bu,M.bu,'kg'):'')]:[cell('今期間',M.cpd!=null?fv(M.cpd)+'件':'—',''),cell(pl,M.ppd!=null?fv(M.ppd)+'件':'—','',M.cpd!=null&&M.ppd!=null?chip(M.cpd-M.ppd,M.ppd,'件'):''),cell('過去平均',M.bpd!=null?fv(M.bpd)+'件':'—','',M.cpd!=null&&M.bpd!=null?chip(M.cpd-M.bpd,M.bpd,'件'):'')])];
+      const chips=['all|すべて '+rows.length,'up|▲ 増加 '+cnt.up,'dn|▼ 減少 '+cnt.dn,'eq|ほぼ同じ '+cnt.eq].map(s=>{const [v,t]=s.split('|');return`<button type="button" data-v="${v}" class="${S.f===v?'on':''} f-${v}">${t}</button>`}).join('');
+      const seg=(k,arr)=>`<div class="ra-seg" data-seg="${k}">${arr.map(a=>`<button type="button" data-v="${a[0]}" class="${S[k]===a[0]?'on':''}">${a[1]}</button>`).join('')}</div>`;
+      const note=AD.archOK(D)?'':`<div class="ra-arch">過去との比較は、読み込み済みの実績が対象です（過去平均の対象 ${D.nBase.toLocaleString('ja-JP')}件／${esc(pl)}の対象 ${D.nPrev.toLocaleString('ja-JP')}件）。<button type="button" data-arch="1">${esc(AD.archLabel||'過去データをすべて読み込む')}</button></div>`;
+      return`<div class="ra-detail">
+<div class="ra-ctl">
+<div><span class="ra-ctl-l">過去平均の範囲</span><select data-base="1"><option value="all"${S.base==='all'?' selected':''}>全実績</option><option value="3m"${S.base==='3m'?' selected':''}>直近3か月</option></select></div></div>
+<div class="ra-ref">📐 <b>${esc(pl)}</b>＝${md(D.pr[0])}〜${md(D.pr[1])}（今期間と同じ${D.len}日分・参考）／ <b>過去平均</b>＝${S.base==='3m'?'直近3か月':'今期間より前の全実績'}を今期間と同じ稼働日数（${D.M.cd}日）に換算した値。品名別は構成が変わりやすいため過去平均とだけ比べます</div>${note}
+<div class="ra-sec full cmp"><h4>📊 数字で比較</h4><div class="ra-tw">${head(['','今期間',pl,'過去平均'])}${sumRows.join('')}</div></div>
+<div class="ra-grid">
+<div class="ra-sec"><h4>📦 品名別の変化 <span class="ra-cnt">全${rows.length}品名</span>${seg('s',[['chg','変化の大きい順'],['amt','多い順']])}</h4><div class="ra-fc" data-fc="f">${chips}</div>${S.x?`<input class="ra-srch" data-q="q" placeholder="品名を検索" value="${esc(S.q)}">`:''}<div class="ra-tw${S.x?' ex':''}">${head(['品名','今期間','構成比','過去平均'])}${shown.map(rowP).join('')||'<div class="ra-empty">この条件に当てはまる品名はありません</div>'}</div>${L.length>6||S.x?`<button type="button" class="ra-exb" data-x="x">${S.x?'▲ 上位のみ表示':`▼ すべて表示（${L.length}品名）`}</button>`:''}</div>
+<div class="ra-sec"><h4>👥 作業者パターン別 <span class="ra-cnt">${ops.length}パターン</span></h4><div class="ra-tw">${head(['作業者','今期間','構成比','過去平均'])}${[...ops].sort((a,b)=>b.v-a.v).map(rowO).join('')||'<div class="ra-empty">該当なし</div>'}</div></div>
+</div>
+<div class="ra-note">差は「今期間 − 比較対象」。±${PCT}%未満は「ほぼ同じ」、比較対象が0のものは「新規」、過去の実績がない場合は「比較不可」です。${paint?'塗料使用量は、同時に登録した品名へ、換算後の数量に比例して配分した値です（目安）。':'実質総件数は換算係数で換算した値です。'}過去平均は、過去の稼働日あたりの量を今期間の稼働日数に換算しています。</div></div>`;
+    }
+    function render(){
+      const box=$(cfg.box);if(!box)return;const D=S.D;if(!D){box.innerHTML='';return}
+      const st=D.st,act=document.activeElement,keep=act&&act.dataset&&act.dataset.q?act.selectionStart:null;
+      box.innerHTML=`<section class="ra-card" aria-label="${cfg.title}"><div class="ra-hd"><b style="border-color:${cfg.color}">${cfg.icon} ${cfg.title}</b><span class="ra-per">📅 ${esc(pname(st.k,st.o))} <small>${md(D.g[0])}〜${md(D.g[1])}${D.partial?`（今日までの${D.len}日分）`:''}</small></span><button type="button" class="ra-more${S.open?' open':''}" data-toggle="1">${S.open?'閉じる':'詳細'} <span class="ar">▾</span></button></div>${say(D)}${kpis(D)}${S.open?detail(D):''}</section>`;
+      if(keep!=null){const el=box.querySelector('[data-q]');if(el){el.focus();try{el.setSelectionRange(keep,keep)}catch(_){}}}
+    }
+    function run(){
+      const box=$(cfg.box);if(!box)return;const st=AD.state();if(!st||!st.g){S.D=null;render();return}
+      try{S.D=compute(st)}catch(e){console.warn('ma',e);S.D=null}render();
+    }
+    document.addEventListener('click',e=>{
+      const box=$(cfg.box);if(!box||!box.contains(e.target))return;const t=e.target.closest('button');if(!t)return;
+      if(t.dataset.toggle){S.open^=1;render();return}
+      if(t.dataset.x){S.x^=1;render();return}
+      if(t.dataset.arch){AD.loadArch&&AD.loadArch();return}
+      const fc=t.closest('[data-fc]');if(fc&&t.dataset.v){S[fc.dataset.fc]=t.dataset.v;render();return}
+      const sg=t.closest('[data-seg]');if(sg&&t.dataset.v){S[sg.dataset.seg]=t.dataset.v;render();return}
+    });
+    document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.base&&e.target.closest('#'+cfg.box)){S.base=e.target.value;run()}});
+    document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.q&&e.target.closest('#'+cfg.box)){S.q=e.target.value;render()}});
+    return run;
+  }
+  const runs=[make({box:'qty-ana-card',title:'塗装数量の分析',icon:'📦',color:'#4f46e5',metric:'qty'}),make({box:'paint-ana-card',title:'塗料使用量の分析',icon:'🎨',color:'#0ea5e9',metric:'paint'})];
+  window.RA_hooks=(window.RA_hooks||[]).concat(runs);
+  const st=document.createElement('style');
+  const boxes=['qty-ana-card','paint-ana-card'];
+  st.textContent=`.ra-chg{max-width:none!important;border-radius:10px!important;line-height:1.25;padding:2px 8px}.ra-chg small{display:block;font-size:9.5px;font-weight:700;opacity:.85}.ra-card .u2{color:#2563eb;font-weight:800}.ra-card .d2{color:#d97706;font-weight:800}.ra-chg.up{background:#dbeafe!important;color:#1d4ed8!important}.ra-chg.dn{background:#fef3c7!important;color:#b45309!important}.ra-hd>b{border-left-color:inherit}@media print{.ra-detail{display:none!important}.ra-more{display:none!important}}`;
+  document.head.appendChild(st);
+  try{const sh=st.sheet;let out='';const conv=rs=>{let o='';for(const r of rs){if(r.cssRules&&r.media)o+='@media '+r.media.mediaText+'{'+conv(r.cssRules)+'}';else if(r.selectorText)o+=boxes.map(b=>r.selectorText.split(',').map(x=>'#'+b+' '+x.trim()).join(',')).join(',')+'{'+r.style.cssText+'}'}return o};out=conv(sh.cssRules);st.textContent=out}catch(e){console.warn('ma css',e)}
+})();
+
+window.renderPaintAnalysis=function(){};
 </script>
 </body>
 </html>
