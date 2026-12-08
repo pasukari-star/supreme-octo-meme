@@ -2272,7 +2272,7 @@ function sum(){
   $('s-w-breakdown').textContent=`原単位内訳：${unitText}`;
   $('s-paint').textContent=fw(s.w);
   $('s-n').innerHTML=`${s.qc>0?((s.nc||0)/s.qc*100).toFixed(1):'0.0'} <span class="unit">%</span>`;
-  $('s-n-count').innerHTML=`再塗装 <b>${s.n.toLocaleString('ja-JP')}</b> 件`;
+  $('s-n-count').innerHTML=`再塗装 <b>${s.n.toLocaleString('ja-JP')}</b> 件<small style="display:block;font-weight:600">実質 ${(s.nc||0).toLocaleString('ja-JP',{maximumFractionDigits:1})} ÷ 実質総件数 ${s.qc.toLocaleString('ja-JP',{maximumFractionDigits:1})}</small>`;
   $('s-n-totalrate').textContent=`総件数比 ${s.q>0?(s.n/s.q*100).toFixed(1):'0.0'}%`;
 
   document.querySelectorAll('.pn-sw').forEach(e=>e.textContent=pnameOf('sum'));
@@ -2750,7 +2750,8 @@ $('sum-cards').innerHTML=`<div class="summary-grid-ng summary-dashboard-cards">
 <div id="summary-trends-card" class="summary-trends-card"></div>
 <div id="qty-ana-card"></div>
 <div id="paint-ana-card"></div>
-<div id="repaint-ana-card"></div>`;
+<div id="repaint-ana-card"></div>
+<div id="daily-card"></div>`;
 document.querySelectorAll('.cause-tabs[data-t]').forEach(e=>{
   const t=e.dataset.t;
   const bc=t==='list'?'btn-tab':'btn-tab pt';if(t!=='list'){e.classList.add('pt-row');e.parentElement&&e.parentElement.classList.add('pt-wrap')}
@@ -3821,9 +3822,9 @@ window.RA_AD={
 
   /* ---------- 集計 ---------- */
   function stats(rs){
-    const S={qc:0,ngC:0,ngR:0,P:new Map(),C:new Map(),O:new Map(),X:new Map(),first:'',n:rs.length};
+    const S={qc:0,ngC:0,ngR:0,P:new Map(),C:new Map(),O:new Map(),X:new Map(),first:'',n:rs.length,ds:new Set()};
     for(const r of rs){
-      S.qc+=r.qc;if(!S.first||r.date<S.first)S.first=r.date;
+      S.qc+=r.qc;S.ds.add(r.date);if(!S.first||r.date<S.first)S.first=r.date;
       const oo=S.O.get(r.op)||{n:r.op,q:0,k:0,kc:0};oo.q+=r.qc;S.O.set(r.op,oo);
       for(const it of r.items){
         const o=S.P.get(it.key)||{key:it.key,n:it.name,q:0,k:0,u:{},last:''};
@@ -3877,7 +3878,7 @@ window.RA_AD={
     const pk=new Map();rows.forEach(o=>pk.set(o.key,o));
     const recent=events.length?events.slice(0,3):recs.filter(r=>r.ngR>0).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0)).slice(0,3).map(r=>({d:r.date,p:r.np,c:r.cs,o:r.op,q:r.ngR,outside:1}));
     const prevLabel=st.k==='custom'?'直前の同じ期間':pname(st.k,(st.o||0)-1);
-    return{st,g,end,len,pr,M,rows,cause,ops,pairs,events,pk,recent,prevLabel,bDays,nBase:SB.n,nPrev:SP.n,partial:g[1]>td};
+    return{st,g,end,len,pr,M,rows,cause,ops,pairs,events,pk,recent,prevLabel,bDays,nBase:SB.n,nPrev:SP.n,bAct:SB.ds.size,pAct:SP.ds.size,partial:g[1]>td};
   }
 
   /* ---------- 表示部品 ---------- */
@@ -3906,6 +3907,7 @@ window.RA_AD={
     L.push(`<div><span class="ra-lb d">▼ 下がった</span><span>${dn.length?dn.slice(0,2).map(o=>fm(o,basisKey)).join('／')+(dn.length>2?` <span class="ra-dim">ほか ${dn.length-2}品名</span>`:''):'<span class="ra-dim">該当なし</span>'} <span class="ra-dim">（${esc(lab)}）</span></span></div>`);
     const ok=D.ops.filter(o=>o[basisKey]!=null).sort((a,b)=>b[basisKey]-a[basisKey]);
     if(ok.length>1){const w=ok[0];L.push(`<div><span class="ra-lb w">作業者</span><span>${w[basisKey]>=MIN_DIFF?`<b>${esc(w.n)}</b> が ${f1(w.r)}%（${esc(lab)} <span class="u">${sgn(w[basisKey])}pt</span>）。`:'作業者による大きな差は見られません。'}</span></div>`)}
+    {const ref=(n,d)=>`${n}件・${d}稼働日`,few=D.nBase<20||D.bAct<10;L.push(`<div><span class="ra-lb">元データ</span><span class="ra-dim">比較の元：過去平均 ${ref(D.nBase,D.bAct)}／${esc(pl)} ${ref(D.nPrev,D.pAct)}${few?' <span class="ra-chg lo">参考値</span>（過去データが少ないため）':''}</span></div>`)}
     return`<div class="ra-say">${L.join('')}</div>`;
   }
   const ln=(lab,d,u,ref,dig)=>{if(d==null)return`<span class="ln"><span class="l">${lab}</span><span class="ra-dim">比較不可</span></span>`;const a=Math.abs(d);return`<span class="ln"><span class="l">${lab}</span>${a<MIN_DIFF?'<span class="n0">ほぼ同じ</span>':`<span class="${d>0?'u':'d'}">${d>0?'▲':'▼'}${f1(a)}${u}</span>`}<em>（${ref}）</em></span>`};
@@ -3976,7 +3978,7 @@ window.RA_AD={
 <div class="ra-sec"><h4>🔥 起きやすい組み合わせ <span class="ra-cnt">品名 × 原因（${esc(pl)}との回数差）</span></h4><div class="ra-pl${RA.x4?' ex':''}">${pl_}</div>${ex('x4',D.pairs.length,6,'組')}</div>
 <div class="ra-sec full ev" id="ra-evsec"><h4>🗓 再塗装の発生一覧 <span class="ra-cnt">${EV.length}件（新しい順）</span></h4>${fl}<div class="ra-tw${RA.x5?' ex':''}"><table class="ra-lg">${lg}</table></div>${ex('x5',EV.length,8,'件')}</div>
 </div>
-<div class="ra-note">行をタップすると、下の発生一覧がその条件に絞り込まれます。<b>差</b>は「今期間の率 − 比較対象の率」（pt＝パーセントポイント）。件数は「今期間の件数 − 比較対象の件数」。±0.5未満は「ほぼ同じ」、期間内の数量が${MINQ}未満（または比較対象が${MINQ}未満）は「比較不可」です。再塗装率は換算後の再塗装数÷換算後の総件数です。品名別の率は、その品名の登録数量（元の単位）に対する再塗装数量です。組み合わせは、同時登録の品名×原因を各1回と数えます。戻り品再塗装は含みません。</div></div>`;
+<div class="ra-note"><b>色の意味：</b><span class="u">赤▲＝再塗装率が悪化</span>／<span class="d">緑▼＝改善</span>。行をタップすると、下の発生一覧がその条件に絞り込まれます。<b>差</b>は「今期間の率 − 比較対象の率」（pt＝パーセントポイント）。件数は「今期間の件数 − 比較対象の件数」。±0.5未満は「ほぼ同じ」、期間内の数量が${MINQ}未満（または比較対象が${MINQ}未満）は「比較不可」です。再塗装率は換算後の再塗装数÷換算後の総件数です。品名別の率は、その品名の登録数量（元の単位）に対する再塗装数量です。組み合わせは、同時登録の品名×原因を各1回と数えます。戻り品再塗装は含みません。</div></div>`;
   }
   function render(){
     const box=$(AD.box);if(!box)return;const D=RA.D;
@@ -4120,7 +4122,7 @@ ${show?detail(D):''}</section>`;
       const oks=new Set([...C.O.keys(),...Pv.O.keys()]);
       const ops=[...oks].map(n=>{const c=C.O.get(n)||{v:0,k:0,q:0},p=Pv.O.get(n)||{v:0},b=B.O.get(n)||{v:0},bv=hasB?b.v*k:null;return{n,v:c.v,k:c.k,pv:p.v,bv,dp:c.v-p.v,db:bv==null?null:c.v-bv,share:C.tot>0?c.v/C.tot*100:0}});
       const prevLabel=st.k==='custom'?'直前の同じ期間':pname(st.k,(st.o||0)-1);
-      return{st,g,end,len,pr,M,rows,ops,prevLabel,bDays,nBase:B.n,nPrev:Pv.n,partial:g[1]>td,hasB,mode};
+      return{st,g,end,len,pr,M,rows,ops,prevLabel,bDays,nBase:B.n,nPrev:Pv.n,partial:g[1]>td,hasB,mode,bAct:B.days.size,pAct:Pv.days.size};
     }
     const KEY=()=>['db','bv'];
     function say(D){
@@ -4130,7 +4132,8 @@ ${show?detail(D):''}</section>`;
       const cpdv=M.cd>0?M.cur/M.cd:null,ppdv=M.pd>0?M.prev/M.pd:null,bpdv=M.bpd;
       const phd=(lab,ref)=>{if(ref==null||cpdv==null)return`<span class="ra-dim">${lab}は比較できません</span>`;const d=cpdv-ref,c=cls(d,ref),u2=unit+'/日';return`${lab}（${fv(ref)}${u2}）${c==='eq'?'と':'より'} <span class="${c==='up'?'u2':c==='dn'?'d2':''}">${c==='eq'?'ほぼ同じ':fv(Math.abs(d))+u2+'（'+sgnS(d)+Math.abs(Math.round(d/ref*100))+'%）'+(d>0?'多い':'少ない')}</span>`};
       L.push(`<div><span class="ra-lb w">全体</span><span>${paint?'塗料使用量':'実質総件数'}は <b>${fv(M.cur)}${unit}</b>（${M.cd}日稼働${cpdv!=null?'、1日あたり <b>'+fv(cpdv)+unit+'</b>':''}${paint&&M.cu!=null?'、1件あたり '+num(M.cu,3)+'kg':''}）。<b>稼働日あたり</b>で見ると、${phd(pl,ppdv)}、${phd('過去平均',bpdv)}。</span></div>`);
-      L.push(`<div><span class="ra-lb w">合計</span><span class="ra-dim">${pl} ${M.prev>0?fv(M.prev)+unit:'—'}（${M.pd}日稼働）／過去平均 ${M.base==null?'—':fv(M.base)+unit}（同じ${M.cd}稼働日に換算）。稼働日数が違うと合計は単純比較できないため、上は1日あたりで比べています。</span></div>`);
+      L.push(`<div class="ra-noprt"><span class="ra-lb w">合計</span><span class="ra-dim">${pl} ${M.prev>0?fv(M.prev)+unit:'—'}（${M.pd}日稼働）／過去平均 ${M.base==null?'—':fv(M.base)+unit}（同じ${M.cd}稼働日に換算）。稼働日数が違うと合計は単純比較できないため、上は1日あたりで比べています。</span></div>`);
+      {const ref=(n,d)=>`${n}件・${d}稼働日`,few=D.nBase<20||D.bAct<10;L.push(`<div><span class="ra-lb">元データ</span><span class="ra-dim">比較の元：過去平均 ${ref(D.nBase,D.bAct)}／${esc(pl)} ${ref(D.nPrev,D.pAct)}${few?' <span class="ra-chg lo">参考値</span>（過去データが少ないため）':''}</span></div>`)}
       /* 品名別の「増えた／減った」は、受注によって塗る品が日々変わるため判断の根拠になりにくい。構成と「いつもと違う点」だけを事実として示す */
       const act=D.rows.filter(o=>o.v>0).sort((a,b)=>b.sv-a.sv),shp=o=>`<b>${esc(o.n)}</b> ${fv(o.v)}${o.u}<span class="ra-dim">（${Math.round(o.share)}%）</span>`;
       L.push(`<div><span class="ra-lb w">主な品名</span><span>${act.length?act.slice(0,3).map(shp).join('／')+(act.length>3?` <span class="ra-dim">ほか ${act.length-3}品名</span>`:''):'<span class="ra-dim">なし</span>'}</span></div>`);
@@ -4180,7 +4183,7 @@ ${show?detail(D):''}</section>`;
 <div class="ra-sec"><h4>📦 品名別の変化 <span class="ra-cnt">全${rows.length}品名</span>${seg('s',[['chg','変化の大きい順'],['amt','多い順']])}</h4><div class="ra-fc" data-fc="f">${chips}</div>${S.x?`<input class="ra-srch" data-q="q" placeholder="品名を検索" value="${esc(S.q)}">`:''}<div class="ra-tw${S.x?' ex':''}">${head(['品名','今期間','構成比',bl])}${shown.map(rowP).join('')||'<div class="ra-empty">この条件に当てはまる品名はありません</div>'}</div>${L.length>6||S.x?`<button type="button" class="ra-exb" data-x="x">${S.x?'▲ 上位のみ表示':`▼ すべて表示（${L.length}品名）`}</button>`:''}</div>
 <div class="ra-sec"><h4>👥 作業者パターン別 <span class="ra-cnt">${ops.length}パターン</span></h4><div class="ra-tw">${head(['作業者','今期間','構成比','過去平均'])}${[...ops].sort((a,b)=>b.v-a.v).map(rowO).join('')||'<div class="ra-empty">該当なし</div>'}</div></div>
 </div>
-<div class="ra-note">差は「今期間 − 比較対象」。±${PCT}%未満は「ほぼ同じ」、比較対象が0のものは「新規」、過去の実績がない場合は「比較不可」です。${paint?'塗料使用量は、同時に登録した品名へ、換算後の数量に比例して配分した値です（目安）。':'実質総件数は換算係数で換算した値です。'}過去平均は、過去の稼働日あたりの量を今期間の稼働日数に換算しています。</div></div>`;
+<div class="ra-note"><b>色の意味：</b><span class="u2">青▲＝量が増えた</span>／<span class="d2">橙▼＝量が減った</span>（良し悪しではなく、増減だけを表します）。差は「今期間 − 比較対象」。±${PCT}%未満は「ほぼ同じ」、比較対象が0のものは「新規」、過去の実績がない場合は「比較不可」です。${paint?'塗料使用量は、同時に登録した品名へ、換算後の数量に比例して配分した値です（目安）。':'実質総件数は換算係数で換算した値です。'}過去平均は、過去の稼働日あたりの量を今期間の稼働日数に換算しています。</div></div>`;
     }
     function render(){
       const box=$(cfg.box);if(!box)return;const D=S.D;if(!D){box.innerHTML='';return}
@@ -4208,7 +4211,7 @@ ${show?detail(D):''}</section>`;
   window.RA_hooks=(window.RA_hooks||[]).concat(runs);
   const st=document.createElement('style');
   const boxes=['qty-ana-card','paint-ana-card'];
-  st.textContent=`.ra-chg{max-width:none!important;border-radius:10px!important;line-height:1.25;padding:2px 8px}.ra-chg small{display:block;font-size:9.5px;font-weight:700;opacity:.85}.ra-card .u2{color:#2563eb;font-weight:800}.ra-card .d2{color:#d97706;font-weight:800}.ra-chg.up{background:#dbeafe!important;color:#1d4ed8!important}.ra-chg.dn{background:#fef3c7!important;color:#b45309!important}.ra-hd>b{border-left-color:inherit}@media print{.ra-detail{display:none!important}.ra-more{display:none!important}}`;
+  st.textContent=`.ra-chg{max-width:none!important;border-radius:10px!important;line-height:1.25;padding:2px 8px}.ra-chg small{display:block;font-size:9.5px;font-weight:700;opacity:.85}.ra-card .u2{color:#2563eb;font-weight:800}.ra-card .d2{color:#d97706;font-weight:800}.ra-chg.up{background:#dbeafe!important;color:#1d4ed8!important}.ra-chg.dn{background:#fef3c7!important;color:#b45309!important}.ra-hd>b{border-left-color:inherit}@media print{.ra-noprt{display:none!important}.ra-detail{display:none!important}.ra-more{display:none!important}}`;
   document.head.appendChild(st);
   try{const sh=st.sheet;let out='';const conv=rs=>{let o='';for(const r of rs){if(r.cssRules&&r.media)o+='@media '+r.media.mediaText+'{'+conv(r.cssRules)+'}';else if(r.selectorText)o+=boxes.map(b=>r.selectorText.split(',').map(x=>'#'+b+' '+x.trim()).join(',')).join(',')+'{'+r.style.cssText+'}'}return o};out=conv(sh.cssRules);st.textContent=out}catch(e){console.warn('ma css',e)}
 })();
@@ -4232,6 +4235,84 @@ window.renderPaintAnalysis=function(){};
     scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
     q.classList.remove('fab-hit');void q.offsetWidth;q.classList.add('fab-hit');setTimeout(()=>q.classList.remove('fab-hit'),1000);
   });
+})();
+
+/* ===== 日別の数字表（共通モジュール：登録アプリ／出力ビュー） =====
+   選択中の集計期間の「日別」「週別」「月別」の数字を表で出す。CSV書き出し付き。
+   稼働日＝実績が登録された日（会社カレンダーは使わない：休日出勤・土曜出勤・例外があるため） */
+(function(){
+  if(window.__dly2)return;window.__dly2=1;
+  const AD=window.RA_AD,U=window.RA_U;if(!AD||!U)return;
+  const $=id=>document.getElementById(id),esc=U.esc,WD=['日','月','火','水','木','金','土'],ID='daily-card';
+  const S={v:'auto'};
+  const nf=(v,d)=>Number(v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+  const pdt=s=>{const a=s.split('-');return new Date(+a[0],a[1]-1,+a[2])};
+  const UO=['台','枚','個','本'];
+  const ustr=m=>{const a=[...m.entries()].filter(x=>x[1]>0).sort((p,q)=>{const i=UO.indexOf(p[0]),j=UO.indexOf(q[0]);return(i<0?9:i)-(j<0?9:j)});return a.length?a.map(x=>nf(x[1],Math.abs(x[1]-Math.round(x[1]))<.05?0:1)+x[0]).join('＋'):''};
+  const E=()=>({n:0,qc:0,w:0,ngR:0,ngC:0,u:new Map(),d:0});
+  const add=(a,b)=>{a.n+=b.n;a.qc+=b.qc;a.w+=b.w;a.ngR+=b.ngR;a.ngC+=b.ngC;b.u.forEach((q,u)=>a.u.set(u,(a.u.get(u)||0)+q));a.d+=b.d>0?b.d:(b.n>0?1:0);return a};
+  function agg(){
+    const st=AD.state();if(!st||!st.g)return null;
+    const td=AD.today(),g0=st.g[0],g1=st.g[1]>td?td:st.g[1];if(g0>g1)return null;
+    const M=new Map();
+    for(const r of AD.recs()){if(r.date<g0||r.date>g1)continue;
+      const o=M.get(r.date)||E();o.n++;o.qc+=r.qc;o.w+=r.w;o.ngR+=r.ngR;o.ngC+=r.ngC;r.items.forEach(i=>o.u.set(i.unit,(o.u.get(i.unit)||0)+i.qty));M.set(r.date,o)}
+    const days=[];for(let d=g0;d<=g1;d=U.addD(d,1))days.push(d);
+    return{g0,g1,M,days,len:days.length};
+  }
+  const rowsOf=(A,v)=>{
+    const R=[];
+    if(v==='d'){A.days.forEach(d=>{const o=A.M.get(d)||E();const x=Object.assign(E(),o,{d:o.n>0?1:0});R.push({lab:U.md(d),sub:'('+U.wdOf(d)+')',wd:pdt(d).getDay(),o:x})});return R}
+    const key=v==='w'?(d=>{const w=pdt(d).getDay();return U.addD(d,-((w+6)%7))}):(d=>d.slice(0,7)),G=new Map();
+    A.days.forEach(d=>{const k=key(d),g=G.get(k)||{k,a:d,b:d,o:E()};g.b=d;const o=A.M.get(d);if(o)add(g.o,o);G.set(k,g)});
+    G.forEach(g=>R.push({lab:v==='w'?U.md(g.a)+'〜'+U.md(g.b):(+g.k.slice(5))+'月',sub:v==='w'?'':'',wd:-1,o:g.o}));
+    return R;
+  };
+  const tot=rows=>rows.reduce((t,r)=>add(t,r.o),E());
+  const cell=(o,tt)=>{
+    const rate=o.qc>0?o.ngC/o.qc*100:null,has=o.n>0;
+    return`<td class="n">${has?o.n:'<span class="z">—</span>'}</td><td class="q">${has?(ustr(o.u)||'—'):'<span class="z">—</span>'}</td><td class="n">${has?nf(o.qc,1):'<span class="z">—</span>'}</td><td class="n">${has?nf(o.w,2):'<span class="z">—</span>'}</td><td class="n ${o.ngR>0?'ng':''}">${has?o.ngR:'<span class="z">—</span>'}</td><td class="n ${o.ngR>0?'ng':''}">${rate==null?'<span class="z">—</span>':nf(rate,1)+'%'+(o.ngR>0||tt?'<small>'+nf(o.ngC,1)+'÷'+nf(o.qc,1)+'</small>':'')}</td>`;
+  };
+  function table(R,cls,ttl){
+    const T=tot(R),wk=T.d||0,per=(v,d)=>wk>0?nf(v/wk,d):'—';
+    return`<div class="dl-sc ${cls}"><table class="dl-t"><thead><tr><th>${ttl}</th><th>登録</th><th>数量（実数）</th><th>実質件数</th><th>塗料(kg)</th><th>再塗装</th><th>再塗装率</th></tr></thead><tbody>${R.map(r=>`<tr class="${r.wd===0||r.wd===6?'we':''}${r.o.n>0?'':' no'}"><th>${esc(r.lab)} <small>${esc(r.sub)}</small></th>${cell(r.o)}</tr>`).join('')}</tbody><tfoot><tr class="sum"><th>合計<small>（稼働${wk}日）</small></th>${cell(T,1)}</tr><tr class="avg"><th>稼働日あたり</th><td class="n">${per(T.n,1)}</td><td class="q"></td><td class="n">${per(T.qc,1)}</td><td class="n">${per(T.w,2)}</td><td class="n">${per(T.ngR,1)}</td><td class="n"></td></tr></tfoot></table></div>`;
+  };
+  function csv(A){
+    const R=rowsOf(A,'d'),T=tot(R),q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+    const line=(lab,wd,o)=>[lab,wd,o.n,q(ustr(o.u)),o.n?nf(o.qc,1).replace(/,/g,''):'',o.n?o.w.toFixed(2):'',o.ngR,o.qc>0?(o.ngC/o.qc*100).toFixed(1):'',o.n?o.ngC.toFixed(1):''].join(',');
+    const L=['日付,曜日,登録件数,数量(実数),実質件数,塗料(kg),再塗装(件),再塗装率(%),再塗装(実質件)'];
+    A.days.forEach((d,i)=>L.push(line(d,U.wdOf(d),R[i].o)));
+    L.push(line('合計','',T));
+    const blob=new Blob(['﻿'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=`sirius_daily_${A.g0.replace(/-/g,'')}-${A.g1.replace(/-/g,'')}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  }
+  let LA=null;
+  function render(){
+    const box=$(ID);if(!box)return;const A=agg();LA=A;
+    if(!A){box.innerHTML='';return}
+    const v=S.v==='auto'?(A.len<=45?'d':'m'):S.v,R=rowsOf(A,v),T=tot(R);
+    const ttl=v==='d'?'日付':v==='w'?'週':'月';
+    let h=table(R,v==='d'&&A.len>8?'dl-scr':'',ttl);
+    if(v==='d'&&A.len>8)h+=table(rowsOf(A,A.len>62?'m':'w'),'dl-prt',A.len>62?'月':'週');
+    const seg=[['d','日別'],['w','週別'],['m','月別']].map(x=>`<button type="button" data-v="${x[0]}"${x[0]===v?' class="on"':''}>${x[1]}</button>`).join('');
+    box.innerHTML=`<section class="dl-card"><div class="dl-hd"><b>📅 数字の一覧表</b><span class="dl-per">${U.md(A.g0)}〜${U.md(A.g1)}・稼働${T.d}日（実績のある日）</span><div class="dl-seg">${seg}</div><button type="button" class="dl-csv" data-csv="1">⬇ CSV</button></div>${h}<div class="dl-nt">稼働日＝実績が登録された日。実質件数は換算係数での換算値、数量（実数）は台・枚などそのままの合計。再塗装率＝再塗装の実質件数÷実質件数。土日は薄い赤。</div></section>`;
+  }
+  document.addEventListener('click',e=>{const box=$(ID);if(!box||!box.contains(e.target))return;const t=e.target.closest('button');if(!t)return;if(t.dataset.v){S.v=t.dataset.v;render()}else if(t.dataset.csv&&LA)csv(LA)});
+  window.RA_hooks=(window.RA_hooks||[]).concat([render]);
+  const st=document.createElement('style');
+  st.textContent=`.dl-card{background:#fff;border:1px solid #e8eef5;border-radius:16px;padding:14px;box-shadow:0 6px 20px rgba(15,31,51,.06);margin:0 0 16px;color:#0f1f33;font-family:'Noto Sans JP','Hiragino Sans',sans-serif}
+.dl-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dl-hd>b{font-size:15px;border-left:4px solid #0d9488;padding-left:8px}.dl-per{font-size:11.5px;color:#64748b;font-weight:700}
+.dl-seg{display:flex;gap:3px;background:#eef2f7;padding:3px;border-radius:9px;margin-left:auto}.dl-seg button{border:0;background:transparent;padding:4px 10px;border-radius:7px;font-weight:700;font-size:11px;color:#64748b;cursor:pointer}.dl-seg button.on{background:#fff;color:#0d9488;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.dl-csv{border:1px solid #99f6e4;background:#f0fdfa;color:#0f766e;border-radius:9px;padding:5px 10px;font-weight:800;font-size:11.5px;cursor:pointer}
+.dl-sc{overflow-x:auto;-webkit-overflow-scrolling:touch}.dl-prt{display:none}
+.dl-t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}.dl-t th,.dl-t td{padding:5px 6px;border-bottom:1px solid #eef2f7;text-align:right;white-space:nowrap;vertical-align:top}.dl-t thead th{font-size:10.5px;color:#64748b;font-weight:800;background:#f8fafc;position:sticky;top:0}
+.dl-t th:first-child{text-align:left;font-weight:800;color:#334155}.dl-t th small,.dl-t td small{display:block;font-size:9.5px;color:#94a3b8;font-weight:600}.dl-t th:first-child small{display:inline}
+.dl-t td.q{text-align:left;font-size:11px;color:#475569}.dl-t .z{color:#cbd5e1}.dl-t td.ng{color:#be123c;font-weight:800}
+.dl-t tr.we{background:#fdecef}.dl-t tr.no:not(.we){color:#94a3b8}.dl-t tfoot tr.sum{background:#f1f5f9;font-weight:800}.dl-t tfoot tr.sum td{font-weight:800}.dl-t tfoot tr.avg{background:#f8fafc;color:#475569}
+.dl-nt{margin-top:8px;font-size:10.5px;color:#64748b;line-height:1.5}
+@media(max-width:800px){.dl-card{padding:10px}.dl-t{font-size:11px}.dl-t th,.dl-t td{padding:4px 4px}.dl-seg{margin-left:0}}
+@media print{.dl-card{box-shadow:none;border:1px solid #cbd5e1;break-inside:auto}.dl-seg,.dl-csv{display:none!important}.dl-scr{display:none!important}.dl-prt{display:block!important}.dl-t{font-size:8px}.dl-t th,.dl-t td{padding:1.5px 3px}.dl-t th small,.dl-t td small{font-size:6.5px}.dl-t tr{break-inside:avoid;page-break-inside:avoid}.dl-nt{font-size:7px}.dl-hd>b{font-size:11px}.dl-per{font-size:8px}.dl-card{padding:6px 8px}}`;
+  document.head.appendChild(st);
 })();
 </script>
 </body>
